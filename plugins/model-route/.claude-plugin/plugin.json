@@ -1,0 +1,146 @@
+{
+  "name": "model-route",
+  "version": "0.3.0",
+  "description": "Picks the model for each subagent by the kind of PM work it does: lookups, recaps, drafts, research, reviews, decisions. The session's model reads the task and names its type, with keywords as the fallback. Every model is a plugin option.",
+  "author": {
+    "name": "guyproductmanagement-lab"
+  },
+  "homepage": "https://github.com/guyproductmanagement-lab/model-route",
+  "repository": "https://github.com/guyproductmanagement-lab/model-route",
+  "license": "MIT",
+  "keywords": [
+    "product-management",
+    "subagents",
+    "model",
+    "routing",
+    "mod"
+  ],
+  "userConfig": {
+    "lookup_model": {
+      "type": "string",
+      "title": "Lookup model",
+      "description": "Model for subagents that find a file, doc, link or status. inherit leaves the launch as it is.",
+      "required": false,
+      "default": "haiku",
+      "options": [
+        "haiku",
+        "sonnet",
+        "opus",
+        "inherit"
+      ]
+    },
+    "recap_model": {
+      "type": "string",
+      "title": "Recap model",
+      "description": "Model for subagents that sum up a meeting, transcript, thread or week. inherit leaves the launch as it is.",
+      "required": false,
+      "default": "sonnet",
+      "options": [
+        "haiku",
+        "sonnet",
+        "opus",
+        "inherit"
+      ]
+    },
+    "draft_model": {
+      "type": "string",
+      "title": "Draft model",
+      "description": "Model for subagents that write a post, message, email, update or release note. inherit leaves the launch as it is.",
+      "required": false,
+      "default": "sonnet",
+      "options": [
+        "haiku",
+        "sonnet",
+        "opus",
+        "inherit"
+      ]
+    },
+    "research_model": {
+      "type": "string",
+      "title": "Research model",
+      "description": "Model for subagents that gather facts on competitors, market, customer calls, data or code. inherit leaves the launch as it is.",
+      "required": false,
+      "default": "sonnet",
+      "options": [
+        "haiku",
+        "sonnet",
+        "opus",
+        "inherit"
+      ]
+    },
+    "review_model": {
+      "type": "string",
+      "title": "Review model",
+      "description": "Model for subagents that stress-test a PRD, spec, deck or changelog, check quotes or facts. inherit leaves the launch as it is.",
+      "required": false,
+      "default": "opus",
+      "options": [
+        "haiku",
+        "sonnet",
+        "opus",
+        "inherit"
+      ]
+    },
+    "decision_model": {
+      "type": "string",
+      "title": "Decision model",
+      "description": "Model for subagents that strategy, priorities, roadmap, A or B, trade-offs. inherit leaves the launch as it is.",
+      "required": false,
+      "default": "opus",
+      "options": [
+        "haiku",
+        "sonnet",
+        "opus",
+        "inherit"
+      ]
+    },
+    "build_model": {
+      "type": "string",
+      "title": "Build model",
+      "description": "Model for subagents that prototypes, code, fixes, scripts. inherit leaves the launch as it is.",
+      "required": false,
+      "default": "inherit",
+      "options": [
+        "haiku",
+        "sonnet",
+        "opus",
+        "inherit"
+      ]
+    },
+    "judge": {
+      "type": "string",
+      "title": "Judge",
+      "description": "Which model reads a subagent's task to name its type: session (the model you are on), haiku, sonnet, opus, or off (keywords only). One short call per launch with no model.",
+      "required": false,
+      "default": "session",
+      "options": [
+        "session",
+        "haiku",
+        "sonnet",
+        "opus",
+        "off"
+      ]
+    },
+    "own_model_agents": {
+      "type": "string",
+      "title": "Agents that keep their model",
+      "description": "Comma-separated agent types whose own model always wins, such as the ones in your .claude/agents/*.md with a model: line.",
+      "required": false,
+      "default": "Explore"
+    },
+    "context_line": {
+      "type": "boolean",
+      "title": "Effort line",
+      "description": "Add one MODEL-ROUTE line to each prompt with a task type, naming the effort for that kind of work.",
+      "required": false,
+      "default": true
+    },
+    "fire_log": {
+      "type": "boolean",
+      "title": "Fire log",
+      "description": "Append one line per hook run to ~/.claude/mod-fires/<YYYY-MM>.jsonl: time, mod, check, result. No text from your prompts or tasks.",
+      "required": false,
+      "default": false
+    }
+  }
+}

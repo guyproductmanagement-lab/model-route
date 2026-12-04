@@ -1,0 +1,14 @@
+{
+  "name": "model-route",
+  "description": "A Claude Code mod that picks the model for each subagent by the kind of PM work it does.",
+  "owner": {
+    "name": "guyproductmanagement-lab"
+  },
+  "plugins": [
+    {
+      "name": "model-route",
+      "source": "./plugins/model-route",
+      "description": "Picks each subagent's model by PM task type: the session's model judges, keywords back it up, every model is an option"
+    }
+  ]
+}

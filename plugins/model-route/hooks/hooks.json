@@ -1,0 +1,4 @@
+{
+  "description": "A UserPromptSubmit hook that names the effort for the prompt's PM task type, and an agent.spawn hook that picks the model for a subagent launched with none",
+  "modules": ["./register.ts"]
+}

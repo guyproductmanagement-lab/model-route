@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Claude Code
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude --version
+
+      - name: Validate the marketplace
+        run: claude plugin validate --strict .
+
+      - name: Validate each plugin
+        run: |
+          for p in model-route; do
+            echo "::group::validate $p"
+            claude plugin validate --strict "plugins/$p"
+            echo "::endgroup::"
+          done
+
+      - name: Test the mod
+        run: claude plugin test plugins/model-route
