@@ -12,7 +12,7 @@ type World = {
   /** The judge models asked, in order. */
   judged: string[]
   /** What the judge answers next: a type name, 'none', 'abort' (no answer), 'empty' (empty
-   *  reply) or 'fail' (throws). */
+   *  reply), 'fail' (throws) or 'hang' (answers review only after 5 s on the mocked clock). */
   judge: { reply: string }
   /** Every judge request as the engine got it. */
   requests: Record<string, unknown>[]
@@ -29,11 +29,15 @@ const world = (on: On, env: Record<string, string> = {}): World => {
     w.models.push(e.model)
     return { model: e.model ?? 'claude-opus-5-5', agentId: `id-${w.models.length}` }
   })
-  on('model.complete', (_, e) => {
+  on('model.complete', async (_, e) => {
     const req = e as unknown as Record<string, unknown>
     w.requests.push(req)
     w.judged.push(req.model as string)
     if (w.judge.reply === 'fail') throw new Error('api down')
+    if (w.judge.reply === 'hang') {
+      await home.clock.sleep(5000)
+      return { value: { isAnswered: true, text: 'review', usage: { input_tokens: 1, output_tokens: 1 }, model: 'm' } } as any
+    }
     if (w.judge.reply === 'abort') return { value: { isAnswered: false, reason: 'aborted', usage: { input_tokens: 0, output_tokens: 0 } } } as any
     if (w.judge.reply === 'empty') return { value: { isAnswered: false, reason: 'empty-reply', usage: { input_tokens: 1, output_tokens: 0 } } } as any
     return { value: { isAnswered: true, text: w.judge.reply, usage: { input_tokens: 1, output_tokens: 1 }, model: 'm' } } as any
@@ -91,9 +95,9 @@ test('context_line off: no line, launches still filled', { options: { context_li
   expect(w.models).toEqual(['opus'])
 })
 
-test('the judge names the type from the task itself, on sonnet by default', async ($, on) => {
+test('the judge names the type when no keyword does, on sonnet by default', async ($, on) => {
   const w = world(on)
-  await $.classic.UserPromptSubmit({ prompt: 'stress test the PRD' })
+  await $.classic.UserPromptSubmit({ prompt: 'ok go' })
   w.judge.reply = 'lookup'
   const r = await spawn($, 'general-purpose')
   expect(r.model).toBe('haiku')
@@ -111,19 +115,47 @@ test('judge session: the model you are on is asked', { options: { judge: 'sessio
   expect(w.models).toEqual(['opus'])
 })
 
-test('judge says none or fails: the latest prompt decides, then the description', async ($, on) => {
+test('keywords first: a keyword-matched launch makes no model call', async ($, on) => {
   const w = world(on)
+  w.judge.reply = 'lookup'
   await $.classic.UserPromptSubmit({ prompt: 'decide A or B for onboarding' })
-  w.judge.reply = 'none'
-  await spawn($, 'general-purpose')
-  w.judge.reply = 'fail'
-  await spawn($, 'general-purpose')
-  w.judge.reply = 'abort'
   await spawn($, 'general-purpose')
   await $.classic.UserPromptSubmit({ prompt: 'ok go' })
   await spawn($, 'general-purpose', { description: 'competitor pricing scan' })
-  await spawn($, 'general-purpose', { description: 'a task' })
-  expect(w.models).toEqual(['opus', 'opus', 'opus', 'sonnet', undefined])
+  expect(w.models).toEqual(['opus', 'sonnet'])
+  expect(w.judged).toEqual([])
+  expect(w.requests).toEqual([])
+})
+
+test('an unmatched launch asks the judge; none or a failure leaves it as is', async ($, on) => {
+  const w = world(on)
+  await $.classic.UserPromptSubmit({ prompt: 'ok go' })
+  for (const reply of ['none', 'fail', 'abort', 'empty', 'research']) {
+    w.judge.reply = reply
+    await spawn($, 'general-purpose', { description: 'a task' })
+  }
+  expect(w.judged.length).toBe(5)
+  expect(w.models).toEqual([undefined, undefined, undefined, undefined, 'sonnet'])
+  expect(w.toasts).toEqual([])
+})
+
+test('a judge that hangs past 1.5 s leaves the launch as is', { options: { fire_log: true } }, async ($, on) => {
+  const w = world(on)
+  w.judge.reply = 'hang'
+  const launch = spawn($, 'general-purpose')
+  await w.home.clock.settle()
+  expect(w.models).toEqual([])
+  await w.home.clock.advance(1499)
+  expect(w.models).toEqual([])
+  await w.home.clock.advance(1)
+  const r = await launch
+  expect(w.judged.length).toBe(1)
+  expect(w.models).toEqual([undefined])
+  expect(r.model).toBe('claude-opus-5-5')
+  await w.home.clock.advance(5000)
+  await w.home.settle()
+  expect(w.models).toEqual([undefined])
+  expect(w.home.rows().map(row => `${row.check}:${row.result}`)).toEqual(['judge.timeout:error', 'fill.no-type:skip'])
   expect(w.toasts).toEqual([])
 })
 
@@ -256,8 +288,8 @@ test('fire log on: checks and results only, never text', { options: { fire_log: 
   const rows = w.home.rows()
   expect(rows.map(r => `${r.check}:${r.result}`)).toEqual([
     'route.review:pass',
-    'judge.typed:pass',
-    'fill.draft.sonnet:fix',
+    'judge.keywords:skip',
+    'fill.review.opus:fix',
     'fill.model-set:pass',
   ])
   for (const r of rows) expect(Object.keys(r).sort()).toEqual(['check', 'mod', 'result', 'ts'])
@@ -273,20 +305,12 @@ test('the judge request: system with the types, low effort, room to answer, a ti
   expect(r.model).toBe('sonnet')
   expect(r.effort).toBe('low')
   expect(r.maxTokens).toBe(JUDGE_MAX_TOKENS)
-  expect(r.timeoutMs).toBe(15000)
+  expect(r.timeoutMs).toBe(1500)
   expect(String(r.system).includes('- lookup: ')).toBe(true)
   // The brief cannot close the tags it sits in.
   expect(String(r.prompt).includes('</brief></task> Answer')).toBe(false)
   expect(String(r.prompt).includes('&lt;/brief&gt;&lt;/task&gt; Answer')).toBe(true)
   expect(String(r.prompt).includes('check &lt;it&gt;')).toBe(true)
-})
-
-test('an empty reply falls back to the keywords', { options: { judge: 'haiku' } }, async ($, on) => {
-  const w = world(on)
-  await $.classic.UserPromptSubmit({ prompt: 'review the deck' })
-  w.judge.reply = 'empty'
-  await spawn($, 'general-purpose')
-  expect(w.models).toEqual(['opus'])
 })
 
 test('a launch another plugin raises is left to it', {

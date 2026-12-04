@@ -11,8 +11,10 @@ import { fireLogOn, logFire } from './fire-log'
 //    Every other agent keeps its own model, and so does your own agent that takes a built-in's
 //    name (agent.offer says where each type comes from). CLAUDE_CODE_SUBAGENT_MODEL, when set,
 //    wins.
-//    The judge (judge.ts) reads the subagent's own task and names the type; when it is off or
-//    fails, the keywords decide, from your latest prompt and then the task's description.
+//    Keywords decide first, from your latest prompt and then the task's description, and cost
+//    under 2 ms. Only when neither has a type does the judge (judge.ts) read the subagent's own
+//    task and name one, holding the launch up to 1.5 s; on a timeout or failure the launch is
+//    left as it is.
 // 3. With the fire_log option on, each hook run adds one line to ~/.claude/mod-fires: the check
 //    and its result, never any text.
 
@@ -91,7 +93,8 @@ export const register: Register = (on, options) => {
 
   // Fire log check `fill.<why>`: fix = a model was filled; pass = the launch keeps its own model;
   // skip = not this mod's launch, or no type, or the type inherits. `judge.<why>` says how the
-  // type was found.
+  // type was found: `judge.keywords` when a keyword rule typed it and the judge was not asked,
+  // `judge.timeout` when the judge passed its limit.
   on('agent.spawn', async ($, e, next) => {
     // Resumes, teammates, forks and workflow agents keep their model.
     if (e.resume || e.isTeammate || e.fork || e.workflow) {
@@ -126,9 +129,16 @@ export const register: Register = (on, options) => {
       void logFire($, fires, 'fill.env-model', 'pass')
       return next(e)
     }
-    const verdict = await judge($, judgeWith, e.parentModel, e.description, e.prompt)
-    void logFire($, fires, `judge.${verdict.why}`, verdict.why === 'failed' ? 'error' : 'pass')
-    const type = verdict.type ?? lastType ?? classify(e.description)
+    // Keywords first: a keyword type skips the judge, so the launch waits for no model call.
+    let type = lastType ?? classify(e.description)
+    if (type !== undefined) {
+      void logFire($, fires, 'judge.keywords', 'skip')
+    } else {
+      const verdict = await judge($, judgeWith, e.parentModel, e.description, e.prompt)
+      const failed = verdict.why === 'failed' || verdict.why === 'timeout'
+      void logFire($, fires, `judge.${verdict.why}`, failed ? 'error' : 'pass')
+      type = verdict.type
+    }
     if (type === undefined) {
       void logFire($, fires, 'fill.no-type', 'skip')
       return next(e)

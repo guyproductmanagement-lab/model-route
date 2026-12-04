@@ -1,5 +1,5 @@
 import type { On } from 'claude-code'
-import { mock } from 'claude-code/testing'
+import { mock, type MockClock } from 'claude-code/testing'
 
 // A test home for the fire log. HOME and USERPROFILE point at a temp folder, the clock is fixed,
 // and $.fs is answered from memory under that folder only: a path anywhere else is refused, so
@@ -20,6 +20,8 @@ export type FakeHome = {
   /** The fire log's rows, parsed. */
   rows: () => Record<string, unknown>[]
   settle: () => Promise<void>
+  /** The mocked clock: a test moves it to let held waits, the judge's limit among them, pass. */
+  clock: MockClock
 }
 
 export const fakeHome = (on: On, env: Record<string, string> = {}): FakeHome => {
@@ -73,5 +75,6 @@ export const fakeHome = (on: On, env: Record<string, string> = {}): FakeHome => 
         .filter(l => l !== '')
         .map(l => JSON.parse(l) as Record<string, unknown>),
     settle: () => clock.settle(),
+    clock,
   }
 }
