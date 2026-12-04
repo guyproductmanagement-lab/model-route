@@ -15,10 +15,10 @@ export const JUDGE_MAX_CHARS = 4000
 /** How long the judge may take before the launch goes on with the keywords. */
 export const JUDGE_TIMEOUT_MS = 15000
 
-/** The judge option, `session` when unset or not one of the choices. */
+/** The judge option, `sonnet` when unset or not one of the choices. */
 export function judgeChoice(options: Record<string, unknown> | undefined): JudgeChoice {
   const v = options?.judge
-  return typeof v === 'string' && (JUDGE_CHOICES as readonly string[]).includes(v) ? (v as JudgeChoice) : 'session'
+  return typeof v === 'string' && (JUDGE_CHOICES as readonly string[]).includes(v) ? (v as JudgeChoice) : 'sonnet'
 }
 
 /** The system prompt: the types and what each means, from the table. */

@@ -6,7 +6,7 @@
 A Claude Code mod that picks the model for each subagent by the kind of PM work it does. A lookup runs on Haiku, a meeting recap or a draft on Sonnet, and a PRD review or a strategy call on Opus.
 
 - **Routes by PM work, not by code complexity.** Seven task types: lookup, recap, draft, research, review, decision and build. Each has its own model.
-- **The session's model reads the task.** Each subagent's own brief is sorted by one short call on the model you are on, so a draft that a research ask produced still runs as a draft.
+- **A model reads the task.** Each subagent's own brief is sorted by one short call on Sonnet, or on the model you pick, so a draft that a research ask produced still runs as a draft.
 - **Keywords back it up.** If the judge is off, fails or names no type, the keywords in your latest prompt decide, then those in the task's description.
 - **Every model is an option.** You set them from the plugin's config screen, so an update never overwrites your choices.
 - **Leaves explicit choices alone.** A model the launch already names, an agent type that keeps its own model, a fork, a resume, a teammate or a workflow agent are all left as they are.
@@ -55,7 +55,7 @@ Set these from the plugin's config screen (`/plugin`, then model-route).
 | Option | Default | What it does |
 | --- | --- | --- |
 | `lookup_model` to `build_model` | the table above | The model for each type: `haiku`, `sonnet`, `opus` or `inherit` |
-| `judge` | `session` | Which model reads the task: `session` (the one you are on), `haiku`, `sonnet`, `opus`, or `off` for keywords only |
+| `judge` | `sonnet` | Which model reads the task: `sonnet`, `haiku`, `opus`, `session` (the one you are on), or `off` for keywords only |
 | `own_model_agents` | `Explore` | Comma-separated agent types whose own model always wins, such as those in `.claude/agents/*.md` with a `model:` line |
 | `context_line` | on | Adds the MODEL-ROUTE effort line to typed prompts |
 | `fire_log` | off | Appends one line per hook run to `~/.claude/mod-fires/<YYYY-MM>.jsonl`: time, check and result, never any text |

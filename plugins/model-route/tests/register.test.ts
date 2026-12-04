@@ -84,7 +84,7 @@ test('context_line off: no line, launches still filled', { options: { context_li
   expect(w.models).toEqual(['opus'])
 })
 
-test('the judge names the type from the task itself, on the session model', async ($, on) => {
+test('the judge names the type from the task itself, on sonnet by default', async ($, on) => {
   const w = world(on)
   await $.classic.UserPromptSubmit({ prompt: 'stress test the PRD' })
   w.judge.reply = 'lookup'
@@ -93,7 +93,15 @@ test('the judge names the type from the task itself, on the session model', asyn
   w.judge.reply = 'draft'
   await spawn($, 'general-purpose')
   expect(w.models).toEqual(['haiku', 'sonnet'])
-  expect(w.judged).toEqual(['claude-opus-5-5', 'claude-opus-5-5'])
+  expect(w.judged).toEqual(['sonnet', 'sonnet'])
+})
+
+test('judge session: the model you are on is asked', { options: { judge: 'session' } }, async ($, on) => {
+  const w = world(on)
+  w.judge.reply = 'review'
+  await spawn($, 'general-purpose')
+  expect(w.judged).toEqual(['claude-opus-5-5'])
+  expect(w.models).toEqual(['opus'])
 })
 
 test('judge says none or fails: the latest prompt decides, then the description', async ($, on) => {

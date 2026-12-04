@@ -1,11 +1,12 @@
 import { expect, test } from 'claude-code/testing'
 import { JUDGE_MAX_CHARS, judgeChoice, judgePrompt, judgeSystem, parseType } from '../hooks/judge'
 
-test('the judge option defaults to session', async () => {
-  expect(judgeChoice(undefined)).toBe('session')
+test('the judge option defaults to sonnet', async () => {
+  expect(judgeChoice(undefined)).toBe('sonnet')
+  expect(judgeChoice({ judge: 'session' })).toBe('session')
   expect(judgeChoice({ judge: 'haiku' })).toBe('haiku')
   expect(judgeChoice({ judge: 'off' })).toBe('off')
-  expect(judgeChoice({ judge: 'gpt' })).toBe('session')
+  expect(judgeChoice({ judge: 'gpt' })).toBe('sonnet')
 })
 
 test('the reply is read for its first word only', async () => {
