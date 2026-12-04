@@ -38,6 +38,7 @@ const world = (on: On, env: Record<string, string> = {}): World => {
     if (w.judge.reply === 'empty') return { value: { isAnswered: false, reason: 'empty-reply', usage: { input_tokens: 1, output_tokens: 0 } } } as any
     return { value: { isAnswered: true, text: w.judge.reply, usage: { input_tokens: 1, output_tokens: 1 }, model: 'm' } } as any
   })
+  on('agent.offer', () => ({ isOffered: true }))
   on('ui.toast', (_, e) => {
     w.toasts.push(e.text)
     return { value: undefined }
@@ -184,6 +185,23 @@ test('route_agents adds your own agents with no model of their own', { options: 
   await spawn($, 'writer')
   await spawn($, 'reviewer')
   expect(w.models).toEqual(['sonnet', undefined])
+})
+
+test('claude, the other built-in with no model, is routed too', async ($, on) => {
+  const w = world(on)
+  w.judge.reply = 'draft'
+  await spawn($, 'claude')
+  expect(w.models).toEqual(['sonnet'])
+})
+
+test('your own agent named general-purpose keeps its model', async ($, on) => {
+  const w = world(on)
+  w.judge.reply = 'lookup'
+  await $.agent.offer({ agent: 'general-purpose', description: 'x', source: 'projectSettings', provider: { plugin: 'engine', tier: 'core' } } as any)
+  await spawn($, 'general-purpose')
+  await $.agent.offer({ agent: 'claude', description: 'x', source: 'built-in', provider: { plugin: 'engine', tier: 'core' } } as any)
+  await spawn($, 'claude')
+  expect(w.models).toEqual([undefined, 'haiku'])
 })
 
 test('CLAUDE_CODE_SUBAGENT_MODEL set: the launch is left to it', async ($, on) => {

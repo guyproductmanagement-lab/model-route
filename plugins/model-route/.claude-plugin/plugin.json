@@ -131,9 +131,9 @@
     "route_agents": {
       "type": "string",
       "title": "Agents to route",
-      "description": "Comma-separated agent types the mod picks a model for: types with no model of their own. Every other agent, built-in, yours or a plugin's, keeps its own model.",
+      "description": "Comma-separated agent types the mod picks a model for: types with no model of their own. Every other agent, built-in, yours or a plugin's, keeps its own model, and so does your own agent named like a built-in.",
       "required": false,
-      "default": "general-purpose"
+      "default": "general-purpose, claude"
     },
     "context_line": {
       "type": "boolean",

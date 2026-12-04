@@ -9,7 +9,7 @@ A Claude Code mod that picks the model for each subagent by the kind of PM work 
 - **A model reads the task.** Each subagent's own brief is sorted by one short call on Sonnet, or on the model you pick, so a draft that a research ask produced still runs as a draft.
 - **Keywords back it up.** If the judge is off, fails or names no type, the keywords in your latest prompt decide, then those in the task's description.
 - **Every type's model is an option.** You set them from the plugin's config screen, so an update never overwrites your choices.
-- **Leaves explicit choices alone.** It picks a model only for `general-purpose` launches, the built-in agent with no model of its own, plus any agent types you add. A model the launch already names, every other agent (built-in, yours or a plugin's), `CLAUDE_CODE_SUBAGENT_MODEL`, forks, resumes, teammates and workflow agents are all left as they are.
+- **Leaves explicit choices alone.** It picks a model only for `general-purpose` and `claude` launches, the built-in agents with no model of their own, plus any agent types you add. If your project or home has its own agent with one of those names, that agent keeps its model. A model the launch already names, every other agent (built-in, yours or a plugin's), `CLAUDE_CODE_SUBAGENT_MODEL`, forks, resumes, teammates and workflow agents are all left as they are.
 
 ## Install
 
@@ -39,7 +39,7 @@ When a prompt has words from more than one type, these win in turn:
 
 1. **The opening verb:** "research the roadmap of a competitor" is research, "summarize the customer call" is a recap.
 2. **Review words anywhere:** "find the doc and review it for gaps" is a review.
-3. **A lookup question in a short prompt** (10 words at most): "where is the strategy deck" is a lookup.
+3. **A lookup question in a short, one-clause prompt** (10 words at most) that names something kept somewhere: "where is the strategy deck" is a lookup, "where is the gap in our strategy" is not.
 4. **Then this order:** decision, research, recap, draft, build. So "should we cut the beta, given the usage data?" is a decision.
 
 ## How it works
@@ -47,23 +47,23 @@ When a prompt has words from more than one type, these win in turn:
 1. **On each prompt you type**, the keywords give it a type. If that type names an effort, Claude gets one line, for example:
 
    ```text
-   MODEL-ROUTE: this reads as review work: think at high effort. Subagents you launch without a model get one picked for their task.
+   MODEL-ROUTE: this reads as review work: think at high effort. General-purpose subagents you launch without a model get one picked for their task.
    ```
 
 2. **On each subagent launch with no model**, the judge reads the task's description and the opening of its brief, up to 4,000 characters. It answers with one type name. The launch gets that type's model.
 3. **If the judge gives no type**, the latest prompt's keyword type is used, then the description's.
 
-The judge runs only on launches the mod routes: an agent type in `route_agents`, no model named, and no `CLAUDE_CODE_SUBAGENT_MODEL`. It never runs on your prompts. It asks at low effort for one word, with a 15-second limit. The task text is escaped before it is sent, so a brief cannot rewrite the question.
+The judge runs only on launches the mod routes: an agent type in `route_agents`, no model named, and no `CLAUDE_CODE_SUBAGENT_MODEL`. It never runs on your prompts. It asks at low effort for one word, with a 15-second limit. The task text is escaped before it is sent, so a brief cannot break out of the task block; the judge is told the task is data, and the worst a crafted brief can do is pick the wrong type.
 
 ## Options
 
-Set these from the plugin's config screen (`/plugin`, then model-route).
+Set these from the plugin's config screen (`/plugin`, then model-route). Changes apply after you restart Claude Code.
 
 | Option | Default | What it does |
 | --- | --- | --- |
 | `lookup_model` to `build_model` | the table above | The model for each type: `haiku`, `sonnet`, `opus`, `fable` or `inherit` |
 | `judge` | `sonnet` | Which model reads the task: `sonnet`, `haiku`, `opus`, `session` (the model the launching agent is on), or `off` for keywords only |
-| `route_agents` | `general-purpose` | Comma-separated agent types the mod picks a model for. Add your own agents that have no `model:` line; every agent not listed keeps its own model |
+| `route_agents` | `general-purpose, claude` | Comma-separated agent types the mod picks a model for. Add your own agents that have no `model:` line; every agent not listed keeps its own model |
 | `context_line` | on | Adds the MODEL-ROUTE effort line to typed prompts |
 | `fire_log` | off | Appends one line per hook run to `~/.claude/mod-fires/<YYYY-MM>.jsonl`: time, check and result, never any text |
 

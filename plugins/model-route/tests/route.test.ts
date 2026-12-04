@@ -28,7 +28,7 @@ test('each PM task type is found by its keywords', async () => {
     ['fact-check the launch numbers', 'review'],
     ['strategy for next quarter', 'decision'],
     ['prioritize the backlog', 'decision'],
-    ['roadmap for H1', 'decision'],
+    ['roadmap trade-offs for H1', 'decision'],
     ['A or B for the onboarding flow', 'decision'],
     ['should we ship the beta to everyone', 'decision'],
     ['prototype the new page', 'build'],
@@ -70,7 +70,7 @@ test('every type has a meaning for the judge, and every effort-less type is buil
 
 test('the line names the type and its effort; build and no type get none', async () => {
   expect(routeLine('review')).toBe(
-    'MODEL-ROUTE: this reads as review work: think at high effort. Subagents you launch without a model get one picked for their task.',
+    'MODEL-ROUTE: this reads as review work: think at high effort. General-purpose subagents you launch without a model get one picked for their task.',
   )
   expect(routeLine('lookup')?.includes('low effort')).toBe(true)
   expect(routeLine('build')).toBe(undefined)
@@ -89,8 +89,8 @@ test('models come from the options, else the table; inherit means no fill', asyn
   expect(modelFor('draft', { draft_model: 'gpt-9' })).toBe('sonnet')
 })
 
-test('route_agents splits on commas and defaults to general-purpose', async () => {
-  expect([...routeAgents(undefined)]).toEqual(['general-purpose'])
+test('route_agents splits on commas and defaults to general-purpose and claude', async () => {
+  expect([...routeAgents(undefined)]).toEqual(['general-purpose', 'claude'])
   expect([...routeAgents({ route_agents: ' general-purpose, writer ,,' })]).toEqual(['general-purpose', 'writer'])
   expect([...routeAgents({ route_agents: '' })]).toEqual([])
 })
@@ -103,7 +103,7 @@ test('lookup questions win at the start of a prompt; common PM words do not misf
     ['what\u2019s open', 'lookup'],
     ['where is the PRD', 'lookup'],
     ['what is the status of the build', 'lookup'],
-    ['redo the roadmap, then say where is the gap', 'decision'],
+    ['redo the roadmap, then say where is the gap', undefined],
     ['summarize the data from the last sprint', 'recap'],
     ['explain the error message', undefined],
     ['commit message for this change', 'draft'],
@@ -117,6 +117,13 @@ test('lookup questions win at the start of a prompt; common PM words do not misf
     ['what does the code do when a seat is removed', 'research'],
     ['proofread the launch email', 'review'],
     ['email the customer the summary of the call', 'draft'],
+    ['where is the gap in our strategy?', 'decision'],
+    ['where are the risks in this launch plan', undefined],
+    ['where are we losing deals to competitors', 'research'],
+    ['where do i find the biggest growth opportunity', undefined],
+    ['find the notes and write the board update', 'draft'],
+    ['update the roadmap doc with the new dates', undefined],
+    ['prioritize the roadmap for H1', 'decision'],
     ['message to the design team about the demo', 'draft'],
     ['slack message for the launch', 'draft'],
     ['pull the numbers on seats per customer', 'research'],

@@ -1,14 +1,16 @@
 import type { Register } from 'claude-code'
-import { classify, modelFor, routeAgents, routeLine, type TaskType } from './route'
+import { BUILT_IN_NAMES, classify, modelFor, routeAgents, routeLine, type TaskType } from './route'
 import { judge, judgeChoice } from './judge'
 import { fireLogOn, logFire } from './fire-log'
 
 // Picks the model for subagents by the kind of PM work they do.
 // 1. Each prompt you type is matched by keyword to a task type (route.ts). When the type names an
 //    effort, Claude gets one MODEL-ROUTE context line saying so: a launch cannot set effort.
-// 2. A subagent launch with no model, of an agent type in route_agents (general-purpose by
-//    default: the built-in with no model of its own), gets the model for its type. Every other
-//    agent keeps its own model. CLAUDE_CODE_SUBAGENT_MODEL, when set, wins.
+// 2. A subagent launch with no model, of an agent type in route_agents (general-purpose and
+//    claude by default: the built-ins with no model of their own), gets the model for its type.
+//    Every other agent keeps its own model, and so does your own agent that takes a built-in's
+//    name (agent.offer says where each type comes from). CLAUDE_CODE_SUBAGENT_MODEL, when set,
+//    wins.
 //    The judge (judge.ts) reads the subagent's own task and names the type; when it is off or
 //    fails, the keywords decide, from your latest prompt and then the task's description.
 // 3. With the fire_log option on, each hook run adds one line to ~/.claude/mod-fires: the check
@@ -48,11 +50,16 @@ export function isUserPrompt(e: { prompt?: string; source?: string; agent_id?: s
 // The keyword type of your latest prompt. A module variable: a reload starts it over.
 let lastType: TaskType | undefined
 
+// Where each agent type Claude Code offers comes from (`built-in`, `plugin`, a settings source),
+// as agent.offer reports it at listing and at dispatch.
+const sources = new Map<string, string>()
+
 /** For tests: the type the launch hook falls back to. */
 export const currentType = () => lastType
 
 export const register: Register = (on, options) => {
   lastType = undefined
+  sources.clear()
   const opts = options as Record<string, unknown> | undefined
   const fires = fireLogOn(opts)
   const lineOn = opts?.context_line !== false && opts?.context_line !== 'false'
@@ -73,6 +80,12 @@ export const register: Register = (on, options) => {
   }).catch(($, e, next) => {
     void logFire($, fires, 'route', 'error')
     $.ui.toast('model-route: no route line on this prompt')
+    return next(e)
+  })
+
+  // Notes each offered type's source; changes nothing about the offer.
+  on('agent.offer', ($, e, next) => {
+    sources.set(e.agent, e.source)
     return next(e)
   })
 
@@ -99,6 +112,12 @@ export const register: Register = (on, options) => {
     // agents and plugin agents keep theirs.
     if (!routed.has(e.subagentType)) {
       void logFire($, fires, 'fill.not-routed', 'pass')
+      return next(e)
+    }
+    // Your own agent named like a built-in replaces it, with its own model.
+    const source = sources.get(e.subagentType)
+    if (BUILT_IN_NAMES.has(e.subagentType) && source !== undefined && source !== 'built-in') {
+      void logFire($, fires, 'fill.replaced-built-in', 'pass')
       return next(e)
     }
     // A default subagent model you set yourself wins.

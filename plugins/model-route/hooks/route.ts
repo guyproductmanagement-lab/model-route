@@ -24,12 +24,12 @@ export const ROUTES: Record<TaskType, Route> = {
     model: 'haiku',
     effort: 'low',
     means: "find a file, doc, link, note or status that already exists; no reading in depth",
-    // Question forms at the start of a short prompt only (classify), so "where is the roadmap
-    // doc" is a lookup and "redo the roadmap, then say where is the gap" is not.
+    // Question forms at the start of a short, one-clause prompt only (classify). A "where" or
+    // "find" question must name a thing that is kept somewhere, so "where is the roadmap doc" is
+    // a lookup and "where is the gap in our strategy" is not.
     keywords: [
       /^\s*(?:what'?s|what is) open\b/,
-      /^\s*(?:where'?s|where (?:is|are|do i find))\b/,
-      /^\s*find (?:the|my|our) (?:link|doc|file|ticket|prd|deck|spec|notes?)\b/,
+      /^\s*(?:where'?s|where (?:is|are|do i find)|find)\b.*\b(?:docs?|decks?|specs?|links?|files?|tickets?|prds?|notes|page|dashboard|recording|sheet|folder)\b/,
       /^\s*what(?:'?s| is) the status of\b/,
     ],
   },
@@ -61,6 +61,7 @@ export const ROUTES: Record<TaskType, Route> = {
       /\bstatus update\b/,
       /\bannouncement\b/,
       /\bone[- ]pager\b/,
+      /\bwrite (?:the|a|an|our|my) (?:[\w-]+ )?(?:update|post|email|memo|note|announcement)\b/,
     ],
   },
   research: {
@@ -103,7 +104,8 @@ export const ROUTES: Record<TaskType, Route> = {
       /\bstrategy\b/,
       /\bdecide\b/,
       /\bprioriti[sz]e\b/,
-      /\broadmap\b/,
+      /\b(?:prioriti[sz]e|plan|set|cut|reorder|rethink) (?:the |our )?roadmap\b/,
+      /\broadmap (?:call|decision|priorities|trade-?offs?)\b/,
       /\ba or b\b/,
       /\btrade-?offs?\b/,
       /\bgo or no[- ]go\b/,
@@ -168,7 +170,7 @@ export function classify(text: string | undefined): TaskType | undefined {
   const lead = w.match(/^[a-z][a-z-]*/)?.[0]
   if (lead !== undefined && Object.prototype.hasOwnProperty.call(LEAD_VERBS, lead)) return LEAD_VERBS[lead]
   if (hits('review', w)) return 'review'
-  if (hits('lookup', w) && w.split(/\s+/).length <= LOOKUP_MAX_WORDS) return 'lookup'
+  if (hits('lookup', w) && w.split(/\s+/).length <= LOOKUP_MAX_WORDS && !/,| and | then /.test(w)) return 'lookup'
   return ROUTE_ORDER.find(t => t !== 'lookup' && t !== 'review' && hits(t, w))
 }
 
@@ -177,7 +179,7 @@ export function routeLine(type: TaskType | undefined): string | undefined {
   if (type === undefined) return undefined
   const effort = ROUTES[type].effort
   if (effort === undefined) return undefined
-  return `MODEL-ROUTE: this reads as ${type} work: think at ${effort} effort. Subagents you launch without a model get one picked for their task.`
+  return `MODEL-ROUTE: this reads as ${type} work: think at ${effort} effort. General-purpose subagents you launch without a model get one picked for their task.`
 }
 
 /** The model for a type: the option when it is one of the choices, else the table's default.
@@ -188,8 +190,12 @@ export function modelFor(type: TaskType, options: Record<string, unknown> | unde
   return pick === 'inherit' ? undefined : pick
 }
 
-/** The default route_agents: the built-in agent with no model of its own. */
-export const DEFAULT_ROUTE_AGENTS = 'general-purpose'
+/** The default route_agents: the built-in agents with no model of their own. */
+export const DEFAULT_ROUTE_AGENTS = 'general-purpose, claude'
+
+/** Built-in agent types a user, project or managed agent of the same name can replace. The mod
+ *  routes these only while the built-in is the one Claude Code offers (agent.offer's source). */
+export const BUILT_IN_NAMES: ReadonlySet<string> = new Set(['general-purpose', 'claude'])
 
 /** The route_agents option as a set: the only agent types the mod picks a model for. Every
  *  other agent (built-ins with their own model, your agents, plugin agents) is left as it is. */
