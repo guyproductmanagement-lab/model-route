@@ -1,12 +1,15 @@
 import type { Register } from 'claude-code'
 import { classify, modelFor, ownModelAgents, routeLine, type TaskType } from './route'
 import { judge, judgeChoice } from './judge'
+import { agentFileModel } from './own-model'
 import { fireLogOn, logFire } from './fire-log'
 
 // Picks the model for subagents by the kind of PM work they do.
 // 1. Each prompt you type is matched by keyword to a task type (route.ts). When the type names an
 //    effort, Claude gets one MODEL-ROUTE context line saying so: a launch cannot set effort.
-// 2. A subagent launch with no model, whose agent type sets none, gets the model for its type.
+// 2. A subagent launch with no model gets the model for its type, unless the agent sets its own:
+//    a plugin's agent, a type in own_model_agents, or a `model:` line in its agent file
+//    (own-model.ts).
 //    The judge (judge.ts) reads the subagent's own task and names the type; when it is off or
 //    fails, the keywords decide, from your latest prompt and then the task's description.
 // 3. With the fire_log option on, each hook run adds one line to ~/.claude/mod-fires: the check
@@ -93,12 +96,22 @@ export const register: Register = (on, options) => {
       void logFire($, fires, 'fill.model-set', 'pass')
       return next(e)
     }
-    // An agent type with its own model keeps it.
+    // An agent a plugin provides is that plugin's to set up: its own model stands.
+    if (e.provider.plugin !== 'engine') {
+      void logFire($, fires, 'fill.plugin-agent', 'pass')
+      return next(e)
+    }
+    // An agent type with its own model keeps it: listed in own_model_agents, or a `model:` line
+    // in its .claude/agents file.
     if (ownModel.has(e.subagentType)) {
       void logFire($, fires, 'fill.own-model', 'pass')
       return next(e)
     }
-    const verdict = await judge($, judgeWith, e.description, e.prompt)
+    if ((await agentFileModel($, e.subagentType)) !== undefined) {
+      void logFire($, fires, 'fill.agent-file', 'pass')
+      return next(e)
+    }
+    const verdict = await judge($, judgeWith, e.parentModel, e.description, e.prompt)
     void logFire($, fires, `judge.${verdict.why}`, verdict.why === 'failed' ? 'error' : 'pass')
     const type = verdict.type ?? lastType ?? classify(e.description)
     if (type === undefined) {

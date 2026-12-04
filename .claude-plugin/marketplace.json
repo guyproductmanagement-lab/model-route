@@ -8,7 +8,7 @@
     {
       "name": "model-route",
       "source": "./plugins/model-route",
-      "description": "Picks each subagent's model by PM task type: the session's model judges, keywords back it up, every model is an option"
+      "description": "Picks each subagent's model by PM task type: Sonnet judges each task by default, keywords back it up, every model is an option"
     }
   ]
 }

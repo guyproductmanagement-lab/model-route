@@ -24,11 +24,13 @@ export const ROUTES: Record<TaskType, Route> = {
     model: 'haiku',
     effort: 'low',
     means: "find a file, doc, link, note or status that already exists; no reading in depth",
+    // Question forms at the start of the prompt only, so "where is the roadmap doc" is a lookup
+    // and "redo the roadmap, then say where is the gap" is not.
     keywords: [
-      /\bwhat'?s open\b/,
-      /\bwhat is open\b/,
-      /\bwhere (?:is|are) (?:the |my |our )?(?:files?|docs?|notes?|links?|tickets?)\b/,
-      /\bfind the (?:link|doc|file|ticket)\b/,
+      /^\s*(?:what'?s|what is) open\b/,
+      /^\s*where (?:is|are|do i find)\b/,
+      /^\s*find (?:the|my|our) (?:link|doc|file|ticket|prd|deck|spec|notes?)\b/,
+      /^\s*what(?:'?s| is) the status of\b/,
     ],
   },
   recap: {
@@ -52,7 +54,8 @@ export const ROUTES: Record<TaskType, Route> = {
       /\bdraft\b/,
       /\bslack post\b/,
       /\bpost (?:it |this )?(?:to|on|in) slack\b/,
-      /\bmessage\b/,
+      /\bmessage (?:to|for)\b/,
+      /\b(?:slack|linkedin|teams) message\b/,
       /\bemail\b/,
       /\brelease notes?\b/,
       /\bstatus update\b/,
@@ -72,8 +75,8 @@ export const ROUTES: Record<TaskType, Route> = {
       /\bcode[- ]read\b/,
       /\bread the code\b/,
       /\bpull (?:it )?from prod\b/,
-      /\busage data\b/,
-      /\bdata\b/,
+      /\b(?:usage|product|customer|sales) data\b/,
+      /\bpull (?:the )?(?:data|numbers)\b/,
       /\bmetrics?\b/,
     ],
   },
@@ -112,17 +115,23 @@ export const ROUTES: Record<TaskType, Route> = {
   },
 }
 
-/** Which type wins when words from several show up. Judging work beats doing it ("review the
+/** Which type wins when words from several show up. A lookup question at the start wins first
+ *  ("where is the strategy deck" is a lookup). Then judging work beats doing it ("review the
  *  release notes draft" is review); research before build ("code read" is not build); recap
- *  before draft ("draft a recap" is a recap); build before lookup ("build the status page"). */
-export const ROUTE_ORDER: TaskType[] = ['review', 'decision', 'research', 'recap', 'draft', 'build', 'lookup']
+ *  before draft ("draft a recap" is a recap). */
+export const ROUTE_ORDER: TaskType[] = ['lookup', 'review', 'decision', 'research', 'recap', 'draft', 'build']
 
 export const TASK_TYPES: readonly TaskType[] = ROUTE_ORDER
 
 export const MODEL_CHOICES: readonly ModelChoice[] = ['haiku', 'sonnet', 'opus', 'inherit']
 
-// Code blocks and inline code are not the user's words.
-const words = (text: string) => text.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`\n]*`/g, ' ').toLowerCase()
+// Code blocks and inline code are not the user's words. Curly apostrophes count as straight ones.
+const words = (text: string) =>
+  text
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/`[^`\n]*`/g, ' ')
+    .replace(/[\u2018\u2019]/g, "'")
+    .toLowerCase()
 
 /** The task type by keyword, or undefined when no rule matches. */
 export function classify(text: string | undefined): TaskType | undefined {

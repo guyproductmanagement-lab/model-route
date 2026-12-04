@@ -45,14 +45,14 @@ test('no keyword: no type', async () => {
 })
 
 test('ties go by ROUTE_ORDER', async () => {
-  expect(ROUTE_ORDER).toEqual(['review', 'decision', 'research', 'recap', 'draft', 'build', 'lookup'])
+  expect(ROUTE_ORDER).toEqual(['lookup', 'review', 'decision', 'research', 'recap', 'draft', 'build'])
   expect(classify('review the release notes draft')).toBe('review')
   expect(classify('stress test the strategy')).toBe('review')
   expect(classify('decide after the research')).toBe('decision')
   expect(classify('code read before the fix')).toBe('research')
   expect(classify('draft a recap of the call')).toBe('recap')
   expect(classify('draft a post about the fix')).toBe('draft')
-  expect(classify("build what's open")).toBe('build')
+  expect(classify("what's open in the build")).toBe('lookup')
 })
 
 test('whole words, any case, code spans are not the user\'s words', async () => {
@@ -91,4 +91,23 @@ test('own_model_agents splits on commas and defaults to Explore', async () => {
   expect([...ownModelAgents(undefined)]).toEqual(['Explore'])
   expect([...ownModelAgents({ own_model_agents: ' Explore, reviewer ,,' })]).toEqual(['Explore', 'reviewer'])
   expect([...ownModelAgents({ own_model_agents: '' })]).toEqual([])
+})
+
+test('lookup questions win at the start of a prompt; common PM words do not misfire', async () => {
+  const cases: [string, string | undefined][] = [
+    ['where is the roadmap doc', 'lookup'],
+    ['find the link to the strategy deck', 'lookup'],
+    ["what's open on the roadmap", 'lookup'],
+    ['what\u2019s open', 'lookup'],
+    ['where is the PRD', 'lookup'],
+    ['what is the status of the build', 'lookup'],
+    ['redo the roadmap, then say where is the gap', 'decision'],
+    ['summarize the data from the last sprint', 'recap'],
+    ['explain the error message', undefined],
+    ['commit message for this change', 'draft'],
+    ['message to the design team about the demo', 'draft'],
+    ['slack message for the launch', 'draft'],
+    ['pull the numbers on seats per customer', 'research'],
+  ]
+  for (const [prompt, type] of cases) expect([prompt, classify(prompt)]).toEqual([prompt, type])
 })

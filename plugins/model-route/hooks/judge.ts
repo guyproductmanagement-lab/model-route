@@ -32,11 +32,17 @@ export function judgeSystem(): string {
   ].join('\n')
 }
 
+// Angle brackets in the task are escaped, so a brief that quotes `</brief>` cannot close the tags.
+const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
 /** The user message: the task's short description, then its opening. */
 export function judgePrompt(description: string, prompt: string): string {
   const body = prompt.length > JUDGE_MAX_CHARS ? `${prompt.slice(0, JUDGE_MAX_CHARS)}\n[cut]` : prompt
-  return `<task>\n<description>${description}</description>\n<brief>\n${body}\n</brief>\n</task>\nType:`
+  return `<task>\n<description>${escape(description)}</description>\n<brief>\n${escape(body)}\n</brief>\n</task>\nType:`
 }
+
+/** Room for the one-word answer, and for a model that thinks before it answers either way. */
+export const JUDGE_MAX_TOKENS = 1024
 
 /** The type the reply names: its first word when that is a type, else undefined. */
 export function parseType(reply: string): TaskType | undefined {
@@ -46,17 +52,23 @@ export function parseType(reply: string): TaskType | undefined {
 
 export type Verdict = { type?: TaskType; why: 'typed' | 'none' | 'failed' | 'off' }
 
-/** Asks the judge model for the task's type. Never throws. */
-export async function judge($: Engine, choice: JudgeChoice, description: string, prompt: string): Promise<Verdict> {
+/** Asks the judge model for the task's type. `parentModel` is the launching loop's model id,
+ *  which `session` uses. Never throws. */
+export async function judge(
+  $: Engine,
+  choice: JudgeChoice,
+  parentModel: string,
+  description: string,
+  prompt: string,
+): Promise<Verdict> {
   if (choice === 'off') return { why: 'off' }
   try {
-    const model = choice === 'session' ? await $.session.model() : choice
     const r = await $.model.complete({
-      model,
+      model: choice === 'session' ? parentModel : choice,
       system: judgeSystem(),
       prompt: judgePrompt(description, prompt),
       effort: 'low',
-      maxTokens: 16,
+      maxTokens: JUDGE_MAX_TOKENS,
       timeoutMs: JUDGE_TIMEOUT_MS,
     })
     if (!r.isAnswered) return { why: 'failed' }

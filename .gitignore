@@ -15,12 +15,3 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
-
-# local eval runs
-**/evals/results/
-
-# Python
-__pycache__/
-*.pyc
-.pytest_cache/
-
