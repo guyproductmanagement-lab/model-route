@@ -93,8 +93,8 @@ export const ROUTES: Record<TaskType, Route> = {
       /\bproofread\b/,
       // Hunting for flaws in written work: "find the gaps in this spec", "where are the risks".
       // Plain "issues" or "points" stay out: "find the issues assigned to me" is a lookup.
-      /\b(?:find|where (?:is|are)|spot|list) (?:the |any |all )?(?:biggest |main )?(?:gaps?|holes?|flaws?|risks?|contradictions?|inconsistenc(?:y|ies))\b/,
-      /\b(?:find|where (?:is|are)|spot|list) (?:the |any |all )?(?:biggest |main )?(?:weak(?:est)?|blind|riskiest) [\w-]+/,
+      /\b(?:find|where(?:'?s| (?:is|are))|spot|list) (?:the |any |all )?(?:biggest |main )?(?:gaps?|holes?|flaws?|risks?|contradictions?|inconsistenc(?:y|ies))\b/,
+      /\b(?:find|where(?:'?s| (?:is|are))|spot|list) (?:the |any |all )?(?:biggest |main )?(?:weak(?:est)?|blind|riskiest) [\w-]+/,
       /\badversarial\b/,
       /\breview\b/,
       /\bcheck (?:the |a |an |this |my |our )?(?:prd|deck|changelog|spec|quotes?|facts?)s?\b/,
@@ -169,13 +169,17 @@ const words = (text: string) =>
     .replace(/[\u2018\u2019]/g, "'")
     .toLowerCase()
 
+/** A file named for a flaw is a kept thing: "the risk register", "the gap analysis", "the
+ *  launch risks doc". Read as "doc" so it counts as a lookup, not a judgment. */
+const FLAW_NAMED_FILE = /\b(?:risks?|gaps?|issues?|problems?|flaws?)(?: [\w-]+)? (?:register|analysis|assessment|log|matrix|tracker|list|docs?|sheet|page|board)\b/g
+
 const hits = (t: TaskType, w: string) => ROUTES[t].keywords.some(k => k.test(w))
 
 /** The task type by keyword, or undefined when no rule matches. In order: the opening verb, then
  *  review words anywhere, then a lookup question in a short prompt, then the rest of ROUTE_ORDER. */
 export function classify(text: string | undefined): TaskType | undefined {
   if (!text) return undefined
-  const w = words(text).trim()
+  const w = words(text).trim().replace(FLAW_NAMED_FILE, 'doc')
   const lead = w.match(/^[a-z][a-z-]*/)?.[0]
   if (lead !== undefined && Object.prototype.hasOwnProperty.call(LEAD_VERBS, lead)) return LEAD_VERBS[lead]
   if (hits('review', w)) return 'review'
