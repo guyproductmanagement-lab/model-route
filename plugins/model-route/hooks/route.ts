@@ -31,7 +31,7 @@ export const ROUTES: Record<TaskType, Route> = {
       /^\s*(?:what'?s|what is) open\b/,
       // The kept thing must be what is asked for, at most two words in ("find the pricing doc"),
       // never after "in" or "of" ("find the gaps in this spec" is a review, not a lookup).
-      /^\s*(?:where'?s|where (?:is|are|do i find)|find)(?: me)?(?: the| a| an| my| our)?(?: (?!in\b|of\b|on\b|for\b|with\b|from\b)[\w-]+){0,2} (?:docs?|decks?|specs?|links?|files?|tickets?|prds?|notes|page|dashboard|recording|sheet|folder)\b/,
+      /^\s*(?:where'?s|where (?:is|are|do i find)|find)(?: me)?(?: the| a| an| my| our)?(?: (?!in\b|of\b|on\b|for\b|with\b|from\b)[\w-]+){0,2} (?:docs?|decks?|specs?|links?|files?|tickets?|prds?|notes|page|dashboard|recording|sheet|folder|recaps?|emails?|threads?)\b/,
       /^\s*what(?:'?s| is) the status of\b/,
     ],
   },
@@ -92,7 +92,9 @@ export const ROUTES: Record<TaskType, Route> = {
       /\bstress[- ]?test/,
       /\bproofread\b/,
       // Hunting for flaws in written work: "find the gaps in this spec", "where are the risks".
-      /\b(?:find|where (?:is|are)|spot|list) (?:the |any |all )?(?:biggest |main |riskiest |weak(?:est)? )?(?:gaps?|holes?|points?|spots?|flaws?|risks?|assumptions?|contradictions?|inconsistenc(?:y|ies)|issues?|problems?)\b/,
+      // Plain "issues" or "points" stay out: "find the issues assigned to me" is a lookup.
+      /\b(?:find|where (?:is|are)|spot|list) (?:the |any |all )?(?:biggest |main )?(?:gaps?|holes?|flaws?|risks?|contradictions?|inconsistenc(?:y|ies))\b/,
+      /\b(?:find|where (?:is|are)|spot|list) (?:the |any |all )?(?:biggest |main )?(?:weak(?:est)?|blind|riskiest) [\w-]+/,
       /\badversarial\b/,
       /\breview\b/,
       /\bcheck (?:the |a |an |this |my |our )?(?:prd|deck|changelog|spec|quotes?|facts?)s?\b/,
@@ -156,6 +158,9 @@ export const LEAD_VERBS: Readonly<Record<string, TaskType>> = {
  *  "where are we on the pricing decision, and should we raise prices?" is not. */
 export const LOOKUP_MAX_WORDS = 10
 
+/** Words that judge what was found: "where is the deck wrong" asks for a review, not a link. */
+const JUDGING = /\b(?:wrong|weak(?:est|er)?|rework|gaps?|holes?|flaws?|risks?|riskiest|missing|outdated|contradict\w*|inconsistent)\b/
+
 // Code blocks and inline code are not the user's words. Curly apostrophes count as straight ones.
 const words = (text: string) =>
   text
@@ -174,7 +179,9 @@ export function classify(text: string | undefined): TaskType | undefined {
   const lead = w.match(/^[a-z][a-z-]*/)?.[0]
   if (lead !== undefined && Object.prototype.hasOwnProperty.call(LEAD_VERBS, lead)) return LEAD_VERBS[lead]
   if (hits('review', w)) return 'review'
-  if (hits('lookup', w) && w.split(/\s+/).length <= LOOKUP_MAX_WORDS && !/,| and | then /.test(w)) return 'lookup'
+  if (hits('lookup', w) && w.split(/\s+/).length <= LOOKUP_MAX_WORDS && !/,| and | then /.test(w)) {
+    return JUDGING.test(w) ? 'review' : 'lookup'
+  }
   return ROUTE_ORDER.find(t => t !== 'lookup' && t !== 'review' && hits(t, w))
 }
 
@@ -183,7 +190,7 @@ export function routeLine(type: TaskType | undefined): string | undefined {
   if (type === undefined) return undefined
   const effort = ROUTES[type].effort
   if (effort === undefined) return undefined
-  return `MODEL-ROUTE: this reads as ${type} work: think at ${effort} effort. General-purpose subagents you launch without a model get one picked for their task.`
+  return `MODEL-ROUTE: this reads as ${type} work: think at ${effort} effort. General-purpose and claude subagents you launch without a model get one picked for their task.`
 }
 
 /** The model for a type: the option when it is one of the choices, else the table's default.

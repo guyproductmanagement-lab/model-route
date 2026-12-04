@@ -47,7 +47,7 @@ When a prompt has words from more than one type, these win in turn:
 1. **On each prompt you type**, the keywords give it a type. If that type names an effort, Claude gets one line, for example:
 
    ```text
-   MODEL-ROUTE: this reads as review work: think at high effort. General-purpose subagents you launch without a model get one picked for their task.
+   MODEL-ROUTE: this reads as review work: think at high effort. General-purpose and claude subagents you launch without a model get one picked for their task.
    ```
 
 2. **On each subagent launch with no model**, the judge reads the task's description and the opening of its brief, up to 4,000 characters. It answers with one type name. The launch gets that type's model.

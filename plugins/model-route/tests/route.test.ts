@@ -70,7 +70,7 @@ test('every type has a meaning for the judge, and every effort-less type is buil
 
 test('the line names the type and its effort; build and no type get none', async () => {
   expect(routeLine('review')).toBe(
-    'MODEL-ROUTE: this reads as review work: think at high effort. General-purpose subagents you launch without a model get one picked for their task.',
+    'MODEL-ROUTE: this reads as review work: think at high effort. General-purpose and claude subagents you launch without a model get one picked for their task.',
   )
   expect(routeLine('lookup')?.includes('low effort')).toBe(true)
   expect(routeLine('build')).toBe(undefined)
@@ -135,6 +135,15 @@ test('lookup questions win at the start of a prompt; common PM words do not misf
     ['find the holes in the PRD', 'review'],
     ['find the inconsistencies in the release notes', 'review'],
     ['find the biggest risk in this spec', 'review'],
+    ['find the issues assigned to me in Linear', undefined],
+    ['list the issues assigned to me this sprint', undefined],
+    ['where are the points of contact for the Acme account', undefined],
+    ['where is the deck wrong', 'review'],
+    ['where is our pricing deck weakest', 'review'],
+    ["find our strategy doc's weakest section", 'review'],
+    ['find the PRD sections that need rework', 'review'],
+    ['where is the meeting recap from Monday', 'lookup'],
+    ['find the email from legal about the DPA', 'lookup'],
     ['message to the design team about the demo', 'draft'],
     ['slack message for the launch', 'draft'],
     ['pull the numbers on seats per customer', 'research'],

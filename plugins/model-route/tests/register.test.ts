@@ -288,3 +288,24 @@ test('an empty reply falls back to the keywords', { options: { judge: 'haiku' } 
   await spawn($, 'general-purpose')
   expect(w.models).toEqual(['opus'])
 })
+
+test('a launch another plugin raises is left to it', {
+  options: { judge: 'off', fire_log: true },
+  plugins: [{
+    name: 'other',
+    register(on) {
+      on('classic.SessionStart', async ($, e, next) => {
+        const r = await next(e)
+        await $.agent.spawn({ prompt: 'review the deck', description: 'review the deck', subagentType: 'general-purpose' } as any)
+        return r
+      })
+    },
+  }],
+} as any, async ($, on) => {
+  const w = world(on)
+  on('classic.SessionStart', () => ({}) as any)
+  await $.classic.SessionStart({ source: 'startup' } as any)
+  await w.home.settle()
+  expect(w.models).toEqual([undefined])
+  expect(w.home.rows().map(r => r.check)).toContain('fill.other-plugin')
+})
