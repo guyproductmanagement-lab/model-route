@@ -8,8 +8,8 @@ A Claude Code mod that picks the model for each subagent by the kind of PM work 
 - **Routes by PM work, not by code complexity.** Seven task types: lookup, recap, draft, research, review, decision and build. Each has its own model.
 - **A model reads the task.** Each subagent's own brief is sorted by one short call on Sonnet, or on the model you pick, so a draft that a research ask produced still runs as a draft.
 - **Keywords back it up.** If the judge is off, fails or names no type, the keywords in your latest prompt decide, then those in the task's description.
-- **Every model is an option.** You set them from the plugin's config screen, so an update never overwrites your choices.
-- **Leaves explicit choices alone.** A model the launch already names is kept. So is an agent's own model: one set by a `model:` line in its `.claude/agents` file, one a plugin's agent comes with, or a built-in listed under `own_model_agents`. Forks, resumes, teammates and workflow agents are left as they are too.
+- **Every type's model is an option.** You set them from the plugin's config screen, so an update never overwrites your choices.
+- **Leaves explicit choices alone.** It picks a model only for `general-purpose` launches, the built-in agent with no model of its own, plus any agent types you add. A model the launch already names, every other agent (built-in, yours or a plugin's), `CLAUDE_CODE_SUBAGENT_MODEL`, forks, resumes, teammates and workflow agents are all left as they are.
 
 ## Install
 
@@ -35,7 +35,12 @@ The install says the options are not set yet. That is fine: the defaults below a
 
 `inherit` leaves the launch as it is, so the subagent runs on its agent's own model or yours.
 
-A lookup question at the start of a prompt wins first, so "where is the strategy deck" is a lookup. Otherwise, when a prompt has words from more than one type, the first in this order wins: review, decision, research, recap, draft, build. So "review the release notes draft" is review, and "draft a recap of the call" is recap.
+When a prompt has words from more than one type, these win in turn:
+
+1. **The opening verb:** "research the roadmap of a competitor" is research, "summarize the customer call" is a recap.
+2. **Review words anywhere:** "find the doc and review it for gaps" is a review.
+3. **A lookup question in a short prompt** (10 words at most): "where is the strategy deck" is a lookup.
+4. **Then this order:** decision, research, recap, draft, build. So "should we cut the beta, given the usage data?" is a decision.
 
 ## How it works
 
@@ -48,7 +53,7 @@ A lookup question at the start of a prompt wins first, so "where is the strategy
 2. **On each subagent launch with no model**, the judge reads the task's description and the opening of its brief, up to 4,000 characters. It answers with one type name. The launch gets that type's model.
 3. **If the judge gives no type**, the latest prompt's keyword type is used, then the description's.
 
-The judge runs only on launches that pass no model and whose agent sets none of its own. It never runs on your prompts. It asks at low effort for one word, with a 15-second limit. The task text is escaped before it is sent, so a brief cannot rewrite the question.
+The judge runs only on launches the mod routes: an agent type in `route_agents`, no model named, and no `CLAUDE_CODE_SUBAGENT_MODEL`. It never runs on your prompts. It asks at low effort for one word, with a 15-second limit. The task text is escaped before it is sent, so a brief cannot rewrite the question.
 
 ## Options
 
@@ -56,9 +61,9 @@ Set these from the plugin's config screen (`/plugin`, then model-route).
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `lookup_model` to `build_model` | the table above | The model for each type: `haiku`, `sonnet`, `opus` or `inherit` |
+| `lookup_model` to `build_model` | the table above | The model for each type: `haiku`, `sonnet`, `opus`, `fable` or `inherit` |
 | `judge` | `sonnet` | Which model reads the task: `sonnet`, `haiku`, `opus`, `session` (the model the launching agent is on), or `off` for keywords only |
-| `own_model_agents` | `Explore` | Comma-separated built-in agent types whose own model always wins. Your `.claude/agents` files with a `model:` line and agents from plugins are found by themselves |
+| `route_agents` | `general-purpose` | Comma-separated agent types the mod picks a model for. Add your own agents that have no `model:` line; every agent not listed keeps its own model |
 | `context_line` | on | Adds the MODEL-ROUTE effort line to typed prompts |
 | `fire_log` | off | Appends one line per hook run to `~/.claude/mod-fires/<YYYY-MM>.jsonl`: time, check and result, never any text |
 
@@ -69,7 +74,7 @@ The keywords and each type's effort live in [`plugins/model-route/hooks/route.ts
 - **Effort is named, not set.** A subagent launch has no effort field, so the effort only reaches Claude through the context line.
 - **The main thread's model does not change.** Only subagent launches get a model.
 - **The judge is one more model call** per launch it routes, and the launch waits for it: up to 15 seconds, usually about a second. Set `judge` to `haiku` to keep it small and fast, or to `off` to use keywords only.
-- **Agent files are found by their file name.** The mod reads `.claude/agents/<type>.md` in the project, then in your home. An agent whose file name differs from its `name:` should go in `own_model_agents`.
+- **Only listed agent types are routed.** A launch of any other agent type runs exactly as it would without the mod.
 - **Keywords are plain word rules.** A word used in another sense can pick the wrong type. The judge reads the task itself, so it catches most of those.
 - **The latest prompt's type lasts until your next prompt.** A plugin reload clears it.
 
@@ -78,8 +83,8 @@ The keywords and each type's effort live in [`plugins/model-route/hooks/route.ts
 This is a mod: code that runs inside Claude Code with your permissions, not sandboxed. Run `claude plugin validate plugins/model-route` to list what it does:
 
 - **Hooks:** `classic.UserPromptSubmit` and `agent.spawn`
-- **Calls:** `$.model.complete` for the judge; `$.session.root`, `$.env.get` (`HOME`, `USERPROFILE`), `$.fs.exists` and `$.fs.read` to read agent files; `$.ui.toast`. With the fire log on, it also calls `$.clock.now`, `$.fs.stat` and `$.fs.write`
-- **Files:** it reads only `.claude/agents/<type>.md` in the project and your home, for a plain agent type name, and writes only the fire log when that is on
+- **Calls:** `$.model.complete` for the judge, `$.env.get` (`CLAUDE_CODE_SUBAGENT_MODEL`), and `$.ui.toast`. With the fire log on, it also calls `$.env.get` (`HOME`, `USERPROFILE`), `$.clock.now`, `$.fs.exists`, `$.fs.stat`, `$.fs.read` and `$.fs.write`
+- **Files:** none, unless the fire log is on: then only `~/.claude/mod-fires/`
 
 The judge sends the task's description and the opening of its brief to the model through your own Claude Code session. Nothing goes anywhere else. It starts no processes and makes no network requests of its own.
 

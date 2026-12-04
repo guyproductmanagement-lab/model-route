@@ -4,7 +4,7 @@
 
 export type TaskType = 'lookup' | 'recap' | 'draft' | 'research' | 'review' | 'decision' | 'build'
 
-export type ModelChoice = 'haiku' | 'sonnet' | 'opus' | 'inherit'
+export type ModelChoice = 'haiku' | 'sonnet' | 'opus' | 'fable' | 'inherit'
 
 export type Effort = 'low' | 'medium' | 'high'
 
@@ -24,11 +24,11 @@ export const ROUTES: Record<TaskType, Route> = {
     model: 'haiku',
     effort: 'low',
     means: "find a file, doc, link, note or status that already exists; no reading in depth",
-    // Question forms at the start of the prompt only, so "where is the roadmap doc" is a lookup
-    // and "redo the roadmap, then say where is the gap" is not.
+    // Question forms at the start of a short prompt only (classify), so "where is the roadmap
+    // doc" is a lookup and "redo the roadmap, then say where is the gap" is not.
     keywords: [
       /^\s*(?:what'?s|what is) open\b/,
-      /^\s*where (?:is|are|do i find)\b/,
+      /^\s*(?:where'?s|where (?:is|are|do i find))\b/,
       /^\s*find (?:the|my|our) (?:link|doc|file|ticket|prd|deck|spec|notes?)\b/,
       /^\s*what(?:'?s| is) the status of\b/,
     ],
@@ -74,6 +74,7 @@ export const ROUTES: Record<TaskType, Route> = {
       /\bcustomer calls?\b/,
       /\bcode[- ]read\b/,
       /\bread the code\b/,
+      /\b(?:what|how) does the code\b/,
       /\bpull (?:it )?from prod\b/,
       /\b(?:usage|product|customer|sales) data\b/,
       /\bpull (?:the )?(?:data|numbers)\b/,
@@ -86,6 +87,7 @@ export const ROUTES: Record<TaskType, Route> = {
     means: 'judge work already written: stress-test a PRD, spec, deck or changelog, check quotes or facts',
     keywords: [
       /\bstress[- ]?test/,
+      /\bproofread\b/,
       /\badversarial\b/,
       /\breview\b/,
       /\bcheck (?:the |a |an |this |my |our )?(?:prd|deck|changelog|spec|quotes?|facts?)s?\b/,
@@ -115,15 +117,38 @@ export const ROUTES: Record<TaskType, Route> = {
   },
 }
 
-/** Which type wins when words from several show up. A lookup question at the start wins first
- *  ("where is the strategy deck" is a lookup). Then judging work beats doing it ("review the
- *  release notes draft" is review); research before build ("code read" is not build); recap
- *  before draft ("draft a recap" is a recap). */
+/** The order the judge lists the types in, and the order rules are tried after the first steps. */
 export const ROUTE_ORDER: TaskType[] = ['lookup', 'review', 'decision', 'research', 'recap', 'draft', 'build']
 
 export const TASK_TYPES: readonly TaskType[] = ROUTE_ORDER
 
-export const MODEL_CHOICES: readonly ModelChoice[] = ['haiku', 'sonnet', 'opus', 'inherit']
+export const MODEL_CHOICES: readonly ModelChoice[] = ['haiku', 'sonnet', 'opus', 'fable', 'inherit']
+
+/** A prompt that opens with one of these verbs is that kind of work: "research the roadmap of
+ *  a competitor" is research, "summarize the customer call" is a recap. */
+export const LEAD_VERBS: Readonly<Record<string, TaskType>> = {
+  review: 'review',
+  proofread: 'review',
+  'fact-check': 'review',
+  'stress-test': 'review',
+  research: 'research',
+  investigate: 'research',
+  summarize: 'recap',
+  summarise: 'recap',
+  recap: 'recap',
+  draft: 'draft',
+  email: 'draft',
+  decide: 'decision',
+  prioritize: 'decision',
+  prioritise: 'decision',
+  build: 'build',
+  fix: 'build',
+  prototype: 'build',
+}
+
+/** A lookup question wins only in a short prompt: "where is the roadmap doc" is a lookup,
+ *  "where are we on the pricing decision, and should we raise prices?" is not. */
+export const LOOKUP_MAX_WORDS = 10
 
 // Code blocks and inline code are not the user's words. Curly apostrophes count as straight ones.
 const words = (text: string) =>
@@ -133,11 +158,18 @@ const words = (text: string) =>
     .replace(/[\u2018\u2019]/g, "'")
     .toLowerCase()
 
-/** The task type by keyword, or undefined when no rule matches. */
+const hits = (t: TaskType, w: string) => ROUTES[t].keywords.some(k => k.test(w))
+
+/** The task type by keyword, or undefined when no rule matches. In order: the opening verb, then
+ *  review words anywhere, then a lookup question in a short prompt, then the rest of ROUTE_ORDER. */
 export function classify(text: string | undefined): TaskType | undefined {
   if (!text) return undefined
-  const w = words(text)
-  return ROUTE_ORDER.find(t => ROUTES[t].keywords.some(k => k.test(w)))
+  const w = words(text).trim()
+  const lead = w.match(/^[a-z][a-z-]*/)?.[0]
+  if (lead !== undefined && Object.prototype.hasOwnProperty.call(LEAD_VERBS, lead)) return LEAD_VERBS[lead]
+  if (hits('review', w)) return 'review'
+  if (hits('lookup', w) && w.split(/\s+/).length <= LOOKUP_MAX_WORDS) return 'lookup'
+  return ROUTE_ORDER.find(t => t !== 'lookup' && t !== 'review' && hits(t, w))
 }
 
 /** The context line for a prompt's type, or undefined when there is no effort to name. */
@@ -156,9 +188,13 @@ export function modelFor(type: TaskType, options: Record<string, unknown> | unde
   return pick === 'inherit' ? undefined : pick
 }
 
-/** The own_model_agents option as a set: agent types whose own model always wins. */
-export function ownModelAgents(options: Record<string, unknown> | undefined): ReadonlySet<string> {
-  const raw = options?.own_model_agents
-  const text = typeof raw === 'string' ? raw : 'Explore'
+/** The default route_agents: the built-in agent with no model of its own. */
+export const DEFAULT_ROUTE_AGENTS = 'general-purpose'
+
+/** The route_agents option as a set: the only agent types the mod picks a model for. Every
+ *  other agent (built-ins with their own model, your agents, plugin agents) is left as it is. */
+export function routeAgents(options: Record<string, unknown> | undefined): ReadonlySet<string> {
+  const raw = options?.route_agents
+  const text = typeof raw === 'string' ? raw : DEFAULT_ROUTE_AGENTS
   return new Set(text.split(',').map(s => s.trim()).filter(s => s !== ''))
 }

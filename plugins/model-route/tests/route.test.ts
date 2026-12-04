@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { ROUTES, ROUTE_ORDER, classify, modelFor, ownModelAgents, routeLine } from '../hooks/route'
+import { ROUTES, ROUTE_ORDER, classify, modelFor, routeAgents, routeLine } from '../hooks/route'
 
 test('each PM task type is found by its keywords', async () => {
   const cases: [string, string][] = [
@@ -44,13 +44,14 @@ test('no keyword: no type', async () => {
   }
 })
 
-test('ties go by ROUTE_ORDER', async () => {
+test('the opening verb wins, then review, then ROUTE_ORDER', async () => {
   expect(ROUTE_ORDER).toEqual(['lookup', 'review', 'decision', 'research', 'recap', 'draft', 'build'])
   expect(classify('review the release notes draft')).toBe('review')
   expect(classify('stress test the strategy')).toBe('review')
   expect(classify('decide after the research')).toBe('decision')
   expect(classify('code read before the fix')).toBe('research')
-  expect(classify('draft a recap of the call')).toBe('recap')
+  expect(classify('draft a recap of the call')).toBe('draft')
+  expect(classify('a recap of the call, as a draft')).toBe('recap')
   expect(classify('draft a post about the fix')).toBe('draft')
   expect(classify("what's open in the build")).toBe('lookup')
 })
@@ -84,13 +85,14 @@ test('models come from the options, else the table; inherit means no fill', asyn
   expect(modelFor('lookup', { lookup_model: 'opus' })).toBe('opus')
   expect(modelFor('review', { review_model: 'inherit' })).toBe(undefined)
   expect(modelFor('build', { build_model: 'sonnet' })).toBe('sonnet')
+  expect(modelFor('review', { review_model: 'fable' })).toBe('fable')
   expect(modelFor('draft', { draft_model: 'gpt-9' })).toBe('sonnet')
 })
 
-test('own_model_agents splits on commas and defaults to Explore', async () => {
-  expect([...ownModelAgents(undefined)]).toEqual(['Explore'])
-  expect([...ownModelAgents({ own_model_agents: ' Explore, reviewer ,,' })]).toEqual(['Explore', 'reviewer'])
-  expect([...ownModelAgents({ own_model_agents: '' })]).toEqual([])
+test('route_agents splits on commas and defaults to general-purpose', async () => {
+  expect([...routeAgents(undefined)]).toEqual(['general-purpose'])
+  expect([...routeAgents({ route_agents: ' general-purpose, writer ,,' })]).toEqual(['general-purpose', 'writer'])
+  expect([...routeAgents({ route_agents: '' })]).toEqual([])
 })
 
 test('lookup questions win at the start of a prompt; common PM words do not misfire', async () => {
@@ -105,6 +107,16 @@ test('lookup questions win at the start of a prompt; common PM words do not misf
     ['summarize the data from the last sprint', 'recap'],
     ['explain the error message', undefined],
     ['commit message for this change', 'draft'],
+    ['where is the weak spot in this PRD? stress test it', 'review'],
+    ['what is the status of the SSO PRD? review it hard and decide go or no-go', 'review'],
+    ['find the doc and review it for gaps', 'review'],
+    ['where are we on the pricing decision, and should we raise prices?', 'decision'],
+    ["where's the spec for SSO", 'lookup'],
+    ['research the roadmap of our top competitor', 'research'],
+    ["Summarize yesterday's customer call with Acme", 'recap'],
+    ['what does the code do when a seat is removed', 'research'],
+    ['proofread the launch email', 'review'],
+    ['email the customer the summary of the call', 'draft'],
     ['message to the design team about the demo', 'draft'],
     ['slack message for the launch', 'draft'],
     ['pull the numbers on seats per customer', 'research'],

@@ -22,12 +22,12 @@ export type FakeHome = {
   settle: () => Promise<void>
 }
 
-export const fakeHome = (on: On): FakeHome => {
+export const fakeHome = (on: On, env: Record<string, string> = {}): FakeHome => {
   const files = new Map<string, string>()
   const touched: string[] = []
   const fail = { write: false, read: false }
   const race: string[] = []
-  mock.env(on, { HOME: TEMP_HOME, USERPROFILE: TEMP_HOME })
+  mock.env(on, { HOME: TEMP_HOME, USERPROFILE: TEMP_HOME, ...env })
   const clock = mock.clock(on, { now: NOW })
   // The engine hands paths on in the platform spelling (backslashes on Windows): keys use /.
   const key = (path: string) => path.replace(/\\/g, '/')

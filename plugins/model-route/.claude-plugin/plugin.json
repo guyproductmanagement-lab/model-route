@@ -26,6 +26,7 @@
         "haiku",
         "sonnet",
         "opus",
+        "fable",
         "inherit"
       ]
     },
@@ -39,6 +40,7 @@
         "haiku",
         "sonnet",
         "opus",
+        "fable",
         "inherit"
       ]
     },
@@ -52,6 +54,7 @@
         "haiku",
         "sonnet",
         "opus",
+        "fable",
         "inherit"
       ]
     },
@@ -65,6 +68,7 @@
         "haiku",
         "sonnet",
         "opus",
+        "fable",
         "inherit"
       ]
     },
@@ -78,6 +82,7 @@
         "haiku",
         "sonnet",
         "opus",
+        "fable",
         "inherit"
       ]
     },
@@ -91,6 +96,7 @@
         "haiku",
         "sonnet",
         "opus",
+        "fable",
         "inherit"
       ]
     },
@@ -104,6 +110,7 @@
         "haiku",
         "sonnet",
         "opus",
+        "fable",
         "inherit"
       ]
     },
@@ -121,12 +128,12 @@
         "off"
       ]
     },
-    "own_model_agents": {
+    "route_agents": {
       "type": "string",
-      "title": "Agents that keep their model",
-      "description": "Comma-separated agent types whose own model always wins, for built-in agents with a model of their own. Your .claude/agents files with a model: line and agents from plugins are found by themselves.",
+      "title": "Agents to route",
+      "description": "Comma-separated agent types the mod picks a model for: types with no model of their own. Every other agent, built-in, yours or a plugin's, keeps its own model.",
       "required": false,
-      "default": "Explore"
+      "default": "general-purpose"
     },
     "context_line": {
       "type": "boolean",

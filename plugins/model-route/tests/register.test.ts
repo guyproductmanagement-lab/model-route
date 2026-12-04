@@ -3,7 +3,7 @@ import { expect, test, type Engine } from 'claude-code/testing'
 import { isUserPrompt } from '../hooks/register'
 import { routeLine } from '../hooks/route'
 import { JUDGE_MAX_TOKENS } from '../hooks/judge'
-import { fakeHome, TEMP_HOME, type FakeHome } from './fake-home'
+import { fakeHome, type FakeHome } from './fake-home'
 
 type World = {
   toasts: string[]
@@ -19,20 +19,16 @@ type World = {
   home: FakeHome
 }
 
-/** The project root the session reports; agent files go under it. */
-const ROOT = `${TEMP_HOME}/project`
-
 // Beneath the plugin: a settings hook that adds context, an engine that starts every launch
 // and answers the model it got, a project root, and a judge whose reply a test sets.
-const world = (on: On): World => {
-  const home = fakeHome(on)
+const world = (on: On, env: Record<string, string> = {}): World => {
+  const home = fakeHome(on, env)
   const w: World = { toasts: [], models: [], judged: [], judge: { reply: 'none' }, requests: [], home }
   on('classic.UserPromptSubmit', () => ({ additionalContext: ['from a settings hook'] }))
   on('agent.spawn', (_, e) => {
     w.models.push(e.model)
     return { model: e.model ?? 'claude-opus-5-5', agentId: `id-${w.models.length}` }
   })
-  on('session.root', () => ({ value: ROOT }))
   on('model.complete', (_, e) => {
     const req = e as unknown as Record<string, unknown>
     w.requests.push(req)
@@ -171,14 +167,31 @@ test('a model the call set is never changed, and the judge is not asked', async 
   expect(w.judged).toEqual([])
 })
 
-test('agents that keep their own model', { options: { own_model_agents: 'Explore, reviewer' } }, async ($, on) => {
+test('only general-purpose is routed by default: every other agent keeps its model', async ($, on) => {
   const w = world(on)
   w.judge.reply = 'lookup'
-  await spawn($, 'Explore')
-  await spawn($, 'reviewer')
-  await spawn($, 'writer')
-  expect(w.models).toEqual([undefined, undefined, 'haiku'])
+  for (const t of ['Explore', 'Plan', 'claude-code-guide', 'web-fetch', 'statusline-setup', 'reviewer', 'some-plugin:writer']) {
+    await spawn($, t)
+  }
+  await spawn($, 'general-purpose')
+  expect(w.models).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined, 'haiku'])
   expect(w.judged.length).toBe(1)
+})
+
+test('route_agents adds your own agents with no model of their own', { options: { route_agents: 'general-purpose, writer' } }, async ($, on) => {
+  const w = world(on)
+  w.judge.reply = 'draft'
+  await spawn($, 'writer')
+  await spawn($, 'reviewer')
+  expect(w.models).toEqual(['sonnet', undefined])
+})
+
+test('CLAUDE_CODE_SUBAGENT_MODEL set: the launch is left to it', async ($, on) => {
+  const w = world(on, { CLAUDE_CODE_SUBAGENT_MODEL: 'sonnet' })
+  w.judge.reply = 'review'
+  await spawn($, 'general-purpose')
+  expect(w.models).toEqual([undefined])
+  expect(w.judged).toEqual([])
 })
 
 test('resume, teammate, fork and workflow launches keep their model', async ($, on) => {
@@ -256,44 +269,4 @@ test('an empty reply falls back to the keywords', { options: { judge: 'haiku' } 
   w.judge.reply = 'empty'
   await spawn($, 'general-purpose')
   expect(w.models).toEqual(['opus'])
-})
-
-test('an agent a plugin provides keeps its own model, and the judge is not asked', async ($, on) => {
-  const w = world(on)
-  w.judge.reply = 'lookup'
-  await spawn($, 'some-plugin:writer', { provider: { plugin: 'some-plugin', tier: 'user' } } as any)
-  expect(w.models).toEqual([undefined])
-  expect(w.judged).toEqual([])
-})
-
-test('an agent file with a model line keeps its model; inherit or no line gets filled', async ($, on) => {
-  const w = world(on)
-  w.home.files.set(`${ROOT}/.claude/agents/reviewer.md`, '---\nname: reviewer\nmodel: opus\n---\nReview things.')
-  w.home.files.set(`${TEMP_HOME}/.claude/agents/scout.md`, '---\nname: scout\nmodel: "haiku"\n---\n')
-  w.home.files.set(`${ROOT}/.claude/agents/helper.md`, '---\nname: helper\nmodel: inherit\n---\n')
-  w.home.files.set(`${ROOT}/.claude/agents/plain.md`, '---\nname: plain\n---\nmodel: opus is not front matter\n')
-  w.judge.reply = 'lookup'
-  await spawn($, 'reviewer')
-  await spawn($, 'scout')
-  await spawn($, 'helper')
-  await spawn($, 'plain')
-  await spawn($, 'nofile')
-  expect(w.models).toEqual([undefined, undefined, 'haiku', 'haiku', 'haiku'])
-})
-
-test('the project agent file wins over the home one, as Claude Code picks it', async ($, on) => {
-  const w = world(on)
-  w.home.files.set(`${ROOT}/.claude/agents/writer.md`, '---\nname: writer\n---\n')
-  w.home.files.set(`${TEMP_HOME}/.claude/agents/writer.md`, '---\nname: writer\nmodel: opus\n---\n')
-  w.judge.reply = 'draft'
-  await spawn($, 'writer')
-  expect(w.models).toEqual(['sonnet'])
-})
-
-test('an agent type that is not a plain name is never read as a path', async ($, on) => {
-  const w = world(on)
-  w.judge.reply = 'draft'
-  await spawn($, '../../secrets')
-  expect(w.home.touched.some(p => p.includes('secrets'))).toBe(false)
-  expect(w.models).toEqual(['sonnet'])
 })
