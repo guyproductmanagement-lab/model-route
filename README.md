@@ -30,7 +30,7 @@ The install says the options are not set yet. That is fine: the defaults below a
 | draft | sonnet | medium | Write a post, message, email, update, release note or one-pager | draft, slack post, message to, email, release notes, status update |
 | research | sonnet | medium | Gather facts on competitors, the market, customer calls, usage data or the code | research, competitors, market scan, code read, usage data, metrics |
 | review | opus | high | Judge written work: stress-test a PRD, spec, deck or changelog, check quotes or facts | review, stress test, check the PRD, fact-check |
-| decision | opus | high | Make or shape a call: strategy, priorities, roadmap, A or B, trade-offs | strategy, prioritize, roadmap, A or B, should we |
+| decision | opus | high | Make or shape a call: strategy, priorities, roadmap, A or B, trade-offs | strategy, prioritize, prioritize the roadmap, A or B, should we |
 | build | inherit | none | Make or change something that runs: a prototype, code, a fix, a script | prototype, build, fix, code, script |
 
 `inherit` leaves the launch as it is, so the subagent runs on its agent's own model or yours.
@@ -82,7 +82,7 @@ The keywords and each type's effort live in [`plugins/model-route/hooks/route.ts
 
 This is a mod: code that runs inside Claude Code with your permissions, not sandboxed. Run `claude plugin validate plugins/model-route` to list what it does:
 
-- **Hooks:** `classic.UserPromptSubmit` and `agent.spawn`
+- **Hooks:** `classic.UserPromptSubmit`, `agent.offer` (notes where each agent type comes from; it never hides or changes one) and `agent.spawn`
 - **Calls:** `$.model.complete` for the judge, `$.env.get` (`CLAUDE_CODE_SUBAGENT_MODEL`), and `$.ui.toast`. With the fire log on, it also calls `$.env.get` (`HOME`, `USERPROFILE`), `$.clock.now`, `$.fs.exists`, `$.fs.stat`, `$.fs.read` and `$.fs.write`
 - **Files:** none, unless the fire log is on: then only `~/.claude/mod-fires/`
 

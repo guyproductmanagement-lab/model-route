@@ -168,7 +168,7 @@ test('a model the call set is never changed, and the judge is not asked', async 
   expect(w.judged).toEqual([])
 })
 
-test('only general-purpose is routed by default: every other agent keeps its model', async ($, on) => {
+test('only general-purpose and claude are routed by default: every other agent keeps its model', async ($, on) => {
   const w = world(on)
   w.judge.reply = 'lookup'
   for (const t of ['Explore', 'Plan', 'claude-code-guide', 'web-fetch', 'statusline-setup', 'reviewer', 'some-plugin:writer']) {

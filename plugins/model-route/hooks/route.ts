@@ -29,7 +29,9 @@ export const ROUTES: Record<TaskType, Route> = {
     // a lookup and "where is the gap in our strategy" is not.
     keywords: [
       /^\s*(?:what'?s|what is) open\b/,
-      /^\s*(?:where'?s|where (?:is|are|do i find)|find)\b.*\b(?:docs?|decks?|specs?|links?|files?|tickets?|prds?|notes|page|dashboard|recording|sheet|folder)\b/,
+      // The kept thing must be what is asked for, at most two words in ("find the pricing doc"),
+      // never after "in" or "of" ("find the gaps in this spec" is a review, not a lookup).
+      /^\s*(?:where'?s|where (?:is|are|do i find)|find)(?: me)?(?: the| a| an| my| our)?(?: (?!in\b|of\b|on\b|for\b|with\b|from\b)[\w-]+){0,2} (?:docs?|decks?|specs?|links?|files?|tickets?|prds?|notes|page|dashboard|recording|sheet|folder)\b/,
       /^\s*what(?:'?s| is) the status of\b/,
     ],
   },
@@ -89,6 +91,8 @@ export const ROUTES: Record<TaskType, Route> = {
     keywords: [
       /\bstress[- ]?test/,
       /\bproofread\b/,
+      // Hunting for flaws in written work: "find the gaps in this spec", "where are the risks".
+      /\b(?:find|where (?:is|are)|spot|list) (?:the |any |all )?(?:biggest |main |riskiest |weak(?:est)? )?(?:gaps?|holes?|points?|spots?|flaws?|risks?|assumptions?|contradictions?|inconsistenc(?:y|ies)|issues?|problems?)\b/,
       /\badversarial\b/,
       /\breview\b/,
       /\bcheck (?:the |a |an |this |my |our )?(?:prd|deck|changelog|spec|quotes?|facts?)s?\b/,

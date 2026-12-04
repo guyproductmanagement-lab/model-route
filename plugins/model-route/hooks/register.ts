@@ -87,7 +87,7 @@ export const register: Register = (on, options) => {
   on('agent.offer', ($, e, next) => {
     sources.set(e.agent, e.source)
     return next(e)
-  })
+  }).catch(($, e, next) => next(e))
 
   // Fire log check `fill.<why>`: fix = a model was filled; pass = the launch keeps its own model;
   // skip = not this mod's launch, or no type, or the type inherits. `judge.<why>` says how the
