@@ -293,8 +293,8 @@ test('a launch another plugin raises is left to it', {
   options: { judge: 'off', fire_log: true },
   plugins: [{
     name: 'other',
-    register(on) {
-      on('classic.SessionStart', async ($, e, next) => {
+    register(on: On) {
+      on('classic.SessionStart', async ($: any, e: any, next: any) => {
         const r = await next(e)
         await $.agent.spawn({ prompt: 'review the deck', description: 'review the deck', subagentType: 'general-purpose' } as any)
         return r
