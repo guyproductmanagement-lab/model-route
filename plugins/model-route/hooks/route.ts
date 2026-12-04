@@ -78,6 +78,7 @@ export const ROUTES: Record<TaskType, Route> = {
       /\bcode[- ]read\b/,
       /\bread the code\b/,
       /\b(?:what|how) does the code\b/,
+      /\bhow the code\b/,
       /\bpull (?:it )?from prod\b/,
       /\b(?:usage|product|customer|sales) data\b/,
       /\bpull (?:the )?(?:data|numbers)\b/,
@@ -171,7 +172,7 @@ const words = (text: string) =>
 
 /** A file named for a flaw is a kept thing: "the risk register", "the gap analysis", "the
  *  launch risks doc". Read as "doc" so it counts as a lookup, not a judgment. */
-const FLAW_NAMED_FILE = /\b(?:risks?|gaps?|issues?|problems?|flaws?)(?: [\w-]+)? (?:register|analysis|assessment|log|matrix|tracker|list|docs?|sheet|page|board)\b/g
+const FLAW_NAMED_FILE = /\b(?:risks? and issues|(?:known )?(?:risks?|gaps?|issues?|problems?|flaws?))(?: (?!in\b|on\b|of\b|for\b|between\b|across\b|with\b|from\b)[\w-]+)? (?:register|analysis|assessment|log|matrix|tracker|list|docs?|sheet|page|board|notes)\b/g
 
 const hits = (t: TaskType, w: string) => ROUTES[t].keywords.some(k => k.test(w))
 
