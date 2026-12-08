@@ -6,4 +6,4 @@ A Claude Code mod that picks the model for each subagent by the kind of PM work 
 claude plugin install model-route --marketplace guyproductmanagement-lab/model-route
 ```
 
-The full guide (the task types, options, limits and what the mod reads and writes) is the [repository README](https://github.com/guyproductmanagement-lab/model-route#readme).
+The full guide (the task types, options, limits and what the mod reads and writes) is in the [repository docs](https://github.com/guyproductmanagement-lab/model-route/tree/main/docs).
