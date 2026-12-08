@@ -3,7 +3,7 @@
 [![CI](https://github.com/guyproductmanagement-lab/model-route/actions/workflows/ci.yml/badge.svg)](https://github.com/guyproductmanagement-lab/model-route/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A Claude Code mod that picks the model for each subagent by the kind of PM work it does. A lookup runs on Haiku, a meeting recap or a draft on Sonnet, and a PRD review or a strategy call on Opus.
+model-route gives each subagent the model its job needs. A lookup runs on Haiku, a meeting recap or a draft on Sonnet, and a PRD review or a strategy call on Opus.
 
 - **Routes by PM work, not by code complexity.** Seven task types: lookup, recap, draft, research, review, decision and build. Each has its own model.
 - **Keywords decide first.** The keywords in your latest prompt give the type, then those in the task's description. A keyword hit never waits for a model.
