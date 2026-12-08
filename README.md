@@ -3,14 +3,20 @@
 [![CI](https://github.com/guyproductmanagement-lab/model-route/actions/workflows/ci.yml/badge.svg)](https://github.com/guyproductmanagement-lab/model-route/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-model-route gives each subagent the model its job needs. A lookup runs on Haiku, a meeting recap or a draft on Sonnet, and a PRD review or a strategy call on Opus.
+Picks the right Claude model for each PM task: Haiku for lookups, Sonnet for drafts, Opus for reviews and decisions. It's a Claude Code mod: when Claude hands a job to a subagent, model-route works out what kind of job it is and gives it the model that fits. You choose the model for each kind of job, and a model you already named stays as it is ([details](#details)).
 
-- **Routes by PM work, not by code complexity.** Seven task types: lookup, recap, draft, research, review, decision and build. Each has its own model.
-- **Keywords decide first.** The keywords in your latest prompt give the type, then those in the task's description. A keyword hit never waits for a model.
-- **A model reads the rest.** Only when no keyword rule matches does one short call on Sonnet, or on the model you pick, read the subagent's own brief and name its type.
-- **Fast.** Keyword hits add under 2 ms; only prompts no rule matches wait for the judge, up to 1.5 s.
-- **Every type's model is an option.** You set them from the plugin's config screen, so an update never overwrites your choices.
-- **Leaves explicit choices alone.** It picks a model only for `general-purpose` and `claude` launches, the built-in agents with no model of their own, plus any agent types you add. If your project or home has its own agent with one of those names, that agent keeps its model. A model the launch already names, every other agent (built-in, yours or a plugin's), `CLAUDE_CODE_SUBAGENT_MODEL`, forks, resumes, teammates and workflow agents are all left as they are.
+What it does for you:
+
+- **Sorts by PM work.** Seven kinds of task, from a quick lookup to a strategy call, each with its own model
+- **Decides fast.** Keywords pick the type in under 2 ms; a short model call reads the brief only when no keyword matches
+- **Lets you choose.** You set each type's model in the plugin config, and updates keep your choices
+- **Leaves your picks alone.** A model you or an agent already named is never changed
+
+## Details
+
+- **How the type is found.** The keywords in your latest prompt give the type, then those in the task's description. A keyword hit never waits for a model. Only when no keyword rule matches does one short call on Sonnet, or on the model you pick, read the subagent's own brief and name its type, waiting up to 1.5 s.
+- **Your choices survive updates.** Each type's model is an option on the plugin's config screen, so an update never overwrites your choices.
+- **What it routes and what it leaves alone.** It picks a model only for `general-purpose` and `claude` launches, the built-in agents with no model of their own, plus any agent types you add. If your project or home has its own agent with one of those names, that agent keeps its model. A model the launch already names, every other agent (built-in, yours or a plugin's), `CLAUDE_CODE_SUBAGENT_MODEL`, forks, resumes, teammates and workflow agents are all left as they are.
 
 ## Install
 
