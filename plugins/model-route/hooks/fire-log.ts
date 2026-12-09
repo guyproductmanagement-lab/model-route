@@ -2,7 +2,7 @@ import type { EngineInterface as Engine } from 'claude-code'
 
 const MOD = 'model-route'
 
-export type FireResult = 'pass' | 'fix' | 'skip' | 'off' | 'error'
+type FireResult = 'pass' | 'fix' | 'skip' | 'off' | 'error'
 
 // The fire log: one JSON line per hook run in ~/.claude/mod-fires/<YYYY-MM>.jsonl, with
 // exactly ts, mod, check and result. Home is HOME, then USERPROFILE. No prompt, command or file

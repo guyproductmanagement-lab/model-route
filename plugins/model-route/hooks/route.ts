@@ -4,11 +4,11 @@
 
 export type TaskType = 'lookup' | 'recap' | 'draft' | 'research' | 'review' | 'decision' | 'build'
 
-export type ModelChoice = 'haiku' | 'sonnet' | 'opus' | 'fable' | 'inherit'
+type ModelChoice = 'haiku' | 'sonnet' | 'opus' | 'fable' | 'inherit'
 
-export type Effort = 'low' | 'medium' | 'high'
+type Effort = 'low' | 'medium' | 'high'
 
-export type Route = {
+type Route = {
   /** The default model for subagents doing this kind of work. `inherit` = leave the launch as is. */
   model: ModelChoice
   /** Named in the context line only: a subagent launch has no effort field to set. */
@@ -128,11 +128,11 @@ export const ROUTES: Record<TaskType, Route> = {
 /** The order the judge lists the types in, and the order rules are tried after the first steps. */
 export const ROUTE_ORDER: TaskType[] = ['lookup', 'review', 'decision', 'research', 'recap', 'draft', 'build']
 
-export const MODEL_CHOICES: readonly ModelChoice[] = ['haiku', 'sonnet', 'opus', 'fable', 'inherit']
+const MODEL_CHOICES: readonly ModelChoice[] = ['haiku', 'sonnet', 'opus', 'fable', 'inherit']
 
 /** A prompt that opens with one of these verbs is that kind of work: "research the roadmap of
  *  a competitor" is research, "summarize the customer call" is a recap. */
-export const LEAD_VERBS: Readonly<Record<string, TaskType>> = {
+const LEAD_VERBS: Readonly<Record<string, TaskType>> = {
   review: 'review',
   proofread: 'review',
   'fact-check': 'review',
@@ -154,7 +154,7 @@ export const LEAD_VERBS: Readonly<Record<string, TaskType>> = {
 
 /** A lookup question wins only in a short prompt: "where is the roadmap doc" is a lookup,
  *  "where are we on the pricing decision, and should we raise prices?" is not. */
-export const LOOKUP_MAX_WORDS = 10
+const LOOKUP_MAX_WORDS = 10
 
 /** Words that judge what was found: "where is the deck wrong" asks for a review, not a link. */
 const JUDGING = /\b(?:wrong|weak(?:est|er)?|rework|gaps?|holes?|flaws?|risks?|riskiest|missing|outdated|contradict\w*|inconsistent)\b/

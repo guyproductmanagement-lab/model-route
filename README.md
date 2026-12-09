@@ -14,7 +14,7 @@ What it does for you:
 
 ## See it
 
-A subagent Claude launches for each prompt gets the default model for its type:
+A subagent gets the default model for its task type, read from its description and the first sentence of its brief, else from the prompt you typed:
 
 ```text
 "where is the strategy deck"                       lookup    haiku
@@ -26,18 +26,10 @@ A subagent Claude launches for each prompt gets the default model for its type:
 
 ## Try it (1 minute)
 
-Needs Claude Code 2.1.336 or later.
-
-```bash
-claude plugin install model-route --marketplace guyproductmanagement-lab/model-route
-```
-
-If a session is already open, run `/reload-plugins` in it; the next general-purpose or claude subagent launched without a model gets one picked for its task.
-
-Or let Claude do it: open Claude Code and say "install model-route from https://github.com/guyproductmanagement-lab/model-route using its docs/install.md".
+Follow [docs/install.md](docs/install.md), or open Claude Code and say "install model-route from https://github.com/guyproductmanagement-lab/model-route using its docs/install.md".
 
 ## More
 
-[Install](docs/install.md) · [The task types](docs/task-types.md) · [How it works](docs/how-it-works.md) · [Options](docs/options.md) · [Trust and tests](docs/trust.md) · [Similar tools](docs/similar-tools.md)
+[The task types](docs/task-types.md) · [How it works](docs/how-it-works.md) · [Options](docs/options.md) · [Trust and tests](docs/trust.md) · [Similar tools](docs/similar-tools.md)
 
 MIT license ([LICENSE](LICENSE)).

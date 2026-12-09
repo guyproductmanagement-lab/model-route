@@ -6,9 +6,9 @@ import { ROUTES, ROUTE_ORDER, type TaskType } from './route'
 // typed, never on your prompts. On a timeout or any failure it names no type, and the launch is
 // left as it is.
 
-export type JudgeChoice = 'session' | 'haiku' | 'sonnet' | 'opus' | 'off'
+type JudgeChoice = 'session' | 'haiku' | 'sonnet' | 'opus' | 'off'
 
-export const JUDGE_CHOICES: readonly JudgeChoice[] = ['session', 'haiku', 'sonnet', 'opus', 'off']
+const JUDGE_CHOICES: readonly JudgeChoice[] = ['session', 'haiku', 'sonnet', 'opus', 'off']
 
 /** How much of the task the judge reads. A brief's opening says what the work is. */
 export const JUDGE_MAX_CHARS = 4000
@@ -51,7 +51,7 @@ export function parseType(reply: string): TaskType | undefined {
   return first !== undefined && (ROUTE_ORDER as readonly string[]).includes(first) ? (first as TaskType) : undefined
 }
 
-export type Verdict = { type?: TaskType; why: 'typed' | 'none' | 'timeout' | 'failed' | 'off' }
+type Verdict = { type?: TaskType; why: 'typed' | 'none' | 'timeout' | 'failed' | 'off' }
 
 const TIMED_OUT = Symbol('timed out')
 

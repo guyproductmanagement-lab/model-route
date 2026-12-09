@@ -13,7 +13,7 @@
     "lookup_model": {
       "type": "string",
       "title": "Lookup model",
-      "description": "Model for lookup subagents: find a file, doc or status. inherit leaves the launch as it is.",
+      "description": "Model for lookup subagents: find a file, doc or status. inherit, on any type, leaves the launch as it is.",
       "required": false,
       "default": "haiku",
       "options": ["haiku", "sonnet", "opus", "fable", "inherit"]
@@ -21,7 +21,7 @@
     "recap_model": {
       "type": "string",
       "title": "Recap model",
-      "description": "Model for recap subagents: sum up a meeting or thread. inherit leaves the launch as it is.",
+      "description": "Model for recap subagents: sum up a meeting or thread.",
       "required": false,
       "default": "sonnet",
       "options": ["haiku", "sonnet", "opus", "fable", "inherit"]
@@ -29,7 +29,7 @@
     "draft_model": {
       "type": "string",
       "title": "Draft model",
-      "description": "Model for draft subagents: write a post, message or email. inherit leaves the launch as it is.",
+      "description": "Model for draft subagents: write a post, message or email.",
       "required": false,
       "default": "sonnet",
       "options": ["haiku", "sonnet", "opus", "fable", "inherit"]
@@ -37,7 +37,7 @@
     "research_model": {
       "type": "string",
       "title": "Research model",
-      "description": "Model for research subagents: gather facts across sources. inherit leaves the launch as it is.",
+      "description": "Model for research subagents: gather facts across sources.",
       "required": false,
       "default": "sonnet",
       "options": ["haiku", "sonnet", "opus", "fable", "inherit"]
@@ -45,7 +45,7 @@
     "review_model": {
       "type": "string",
       "title": "Review model",
-      "description": "Model for review subagents: stress-test written work. inherit leaves the launch as it is.",
+      "description": "Model for review subagents: stress-test written work.",
       "required": false,
       "default": "opus",
       "options": ["haiku", "sonnet", "opus", "fable", "inherit"]
@@ -53,7 +53,7 @@
     "decision_model": {
       "type": "string",
       "title": "Decision model",
-      "description": "Model for decision subagents: shape a call or trade-off. inherit leaves the launch as it is.",
+      "description": "Model for decision subagents: shape a call or trade-off.",
       "required": false,
       "default": "opus",
       "options": ["haiku", "sonnet", "opus", "fable", "inherit"]
@@ -61,7 +61,7 @@
     "build_model": {
       "type": "string",
       "title": "Build model",
-      "description": "Model for build subagents: prototypes, code, fixes. inherit leaves the launch as it is.",
+      "description": "Model for build subagents: prototypes, code, fixes.",
       "required": false,
       "default": "inherit",
       "options": ["haiku", "sonnet", "opus", "fable", "inherit"]

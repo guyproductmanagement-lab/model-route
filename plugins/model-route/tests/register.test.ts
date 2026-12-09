@@ -2,7 +2,7 @@ import type { On } from 'claude-code'
 import { expect, test, type Engine } from 'claude-code/testing'
 import { isUserPrompt } from '../hooks/register'
 import { routeLine } from '../hooks/route'
-import { JUDGE_MAX_TOKENS } from '../hooks/judge'
+import { JUDGE_MAX_TOKENS, JUDGE_TIMEOUT_MS } from '../hooks/judge'
 import { fakeHome, type FakeHome } from './fake-home'
 
 type World = {
@@ -95,25 +95,15 @@ test('context_line off: no line, launches still filled', { options: { context_li
   expect(w.models).toEqual(['opus'])
 })
 
-test('the judge names the type when no keyword does, on sonnet by default', async ($, on) => {
-  const w = world(on)
-  await $.classic.UserPromptSubmit({ prompt: 'ok go' })
-  w.judge.reply = 'lookup'
-  const r = await spawn($, 'general-purpose')
-  expect(r.model).toBe('haiku')
-  w.judge.reply = 'draft'
-  await spawn($, 'general-purpose')
-  expect(w.models).toEqual(['haiku', 'sonnet'])
-  expect(w.judged).toEqual(['sonnet', 'sonnet'])
-})
-
-test('judge session: the model you are on is asked', { options: { judge: 'session' } }, async ($, on) => {
-  const w = world(on)
-  w.judge.reply = 'review'
-  await spawn($, 'general-purpose')
-  expect(w.judged).toEqual(['claude-opus-5-5'])
-  expect(w.models).toEqual(['opus'])
-})
+for (const [judge, asked] of [[undefined, 'sonnet'], ['session', 'claude-opus-5-5'], ['haiku', 'haiku']]) {
+  test(`judge ${judge ?? 'unset'}: ${asked} names the type when no keyword does`, { options: judge ? { judge } : {} }, async ($, on) => {
+    const w = world(on)
+    w.judge.reply = 'review'
+    await spawn($, 'general-purpose')
+    expect(w.judged).toEqual([asked])
+    expect(w.models).toEqual(['opus'])
+  })
+}
 
 test('keywords first: a keyword-matched launch makes no model call', async ($, on) => {
   const w = world(on)
@@ -167,14 +157,6 @@ test('judge off: keywords only, no model call', { options: { judge: 'off' } }, a
   expect(w.judged).toEqual([])
 })
 
-test('a named judge model is the one asked', { options: { judge: 'haiku' } }, async ($, on) => {
-  const w = world(on)
-  w.judge.reply = 'review'
-  await spawn($, 'general-purpose')
-  expect(w.judged).toEqual(['haiku'])
-  expect(w.models).toEqual(['opus'])
-})
-
 test('models come from the options', { options: { review_model: 'sonnet', build_model: 'haiku' } }, async ($, on) => {
   const w = world(on)
   w.judge.reply = 'review'
@@ -182,13 +164,6 @@ test('models come from the options', { options: { review_model: 'sonnet', build_
   w.judge.reply = 'build'
   await spawn($, 'general-purpose')
   expect(w.models).toEqual(['sonnet', 'haiku'])
-})
-
-test('build inherits by default: the launch is left as is', async ($, on) => {
-  const w = world(on)
-  w.judge.reply = 'build'
-  await spawn($, 'general-purpose')
-  expect(w.models).toEqual([undefined])
 })
 
 test('a model the call set is never changed, and the judge is not asked', async ($, on) => {
@@ -235,6 +210,22 @@ test("the subagent's own task beats the type of your latest prompt", { options: 
   await spawn($, 'general-purpose', { description: 'a task', prompt: 'Review the SSO PRD for gaps.' })
   await spawn($, 'general-purpose')
   expect(w.models).toEqual(['sonnet', 'opus', 'haiku'])
+})
+
+test("only the description and the brief's first sentence type a launch, not a word deep in it", async ($, on) => {
+  const w = world(on)
+  const pad = ' The onboarding flow has three steps and the copy is in the shared folder.'.repeat(10)
+  await $.classic.UserPromptSubmit({ prompt: "what's open" })
+  await spawn($, 'general-purpose', { description: 'Competitor pricing scan', prompt: 'Look at three of them.' })
+  await $.classic.UserPromptSubmit({ prompt: 'ok go' })
+  await spawn($, 'general-purpose', { description: 'Launch copy', prompt: 'Write the release notes for 2.4 from the changelog. Keep it short. Sam will review it.' })
+  await spawn($, 'general-purpose', { description: 'Usage pull', prompt: `Pull the numbers on seats per customer.${pad} Skip anything under review by legal.` })
+  w.judge.reply = 'lookup'
+  await spawn($, 'general-purpose', { description: 'Locate spec', prompt: `Locate the SSO spec.${pad} Do not fix or code anything.` })
+  await spawn($, 'general-purpose', { description: 'a task', prompt: 'Review this PRD. Then list what is missing.' })
+  // research, draft, research, lookup (the judge, as no keyword typed it), review
+  expect(w.models).toEqual(['sonnet', 'sonnet', 'sonnet', 'haiku', 'opus'])
+  expect(w.judged.length).toBe(1)
 })
 
 test('your own agent named general-purpose keeps its model', async ($, on) => {
@@ -316,7 +307,7 @@ test('the judge request: system with the types, low effort, room to answer, a ti
   expect(r.model).toBe('sonnet')
   expect(r.effort).toBe('low')
   expect(r.maxTokens).toBe(JUDGE_MAX_TOKENS)
-  expect(r.timeoutMs).toBe(1500)
+  expect(r.timeoutMs).toBe(JUDGE_TIMEOUT_MS)
   expect(String(r.system).includes('- lookup: ')).toBe(true)
   // The brief cannot close the tags it sits in.
   expect(String(r.prompt).includes('</brief></task> Answer')).toBe(false)

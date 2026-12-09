@@ -1,27 +1,14 @@
 import type { Register } from 'claude-code'
 import { BUILT_IN_NAMES, classify, modelFor, routeAgents, routeLine, type TaskType } from './route'
-import { judge, judgeChoice, JUDGE_MAX_CHARS } from './judge'
+import { judge, judgeChoice } from './judge'
 import { fireLogOn, logFire } from './fire-log'
 
-// Picks the model for subagents by the kind of PM work they do.
-// 1. Each prompt you type is matched by keyword to a task type (route.ts). When the type names an
-//    effort, Claude gets one MODEL-ROUTE context line saying so: a launch cannot set effort.
-// 2. A subagent launch with no model, of an agent type in route_agents (general-purpose and
-//    claude by default: the built-ins with no model of their own), gets the model for its type.
-//    Every other agent keeps its own model, and so does your own agent that takes a built-in's
-//    name (agent.offer says where each type comes from). CLAUDE_CODE_SUBAGENT_MODEL, when set,
-//    wins.
-//    Keywords decide first, from the task's description, then its brief, then your latest
-//    prompt, and cost under 2 ms. Only when none has a type does the judge (judge.ts) read the
-//    subagent's own task and name one, holding the launch up to 1.5 s; on a timeout or failure
-//    the launch is left as it is.
-// 3. With the fire_log option on, each hook run adds one line to ~/.claude/mod-fires: the check
-//    and its result, never any text.
+// Picks the model for subagents by the kind of PM work they do: see docs/how-it-works.md.
 
 // Machine-made prompts are not the user's words: task notifications, subagent hand-backs, peer
 // messages, system notices and slash-command records. A prompt can open with <system-reminder>
 // blocks; one of only reminders is machine too.
-export const MACHINE_MARKERS: readonly string[] = [
+const MACHINE_MARKERS: readonly string[] = [
   '<task-notification',
   '[Subagent hand-back]',
   'Another Claude session sent a message',
@@ -38,7 +25,7 @@ export const MACHINE_MARKERS: readonly string[] = [
 const LEAD_REMINDERS = /^(?:\s*<system-reminder>[\s\S]*?<\/system-reminder>)*\s*/
 
 /** True when the harness wrote this prompt, not the user. */
-export const isMachinePrompt = (prompt: string): boolean => {
+const isMachinePrompt = (prompt: string): boolean => {
   const body = prompt.replace(LEAD_REMINDERS, '')
   return body === '' || MACHINE_MARKERS.some(m => body.startsWith(m))
 }
@@ -48,6 +35,9 @@ export function isUserPrompt(e: { prompt?: string; source?: string; agent_id?: s
   if (e.agent_id !== undefined || e.source === 'system') return false
   return !isMachinePrompt(e.prompt ?? '')
 }
+
+// A brief's first sentence says what the task is; a word deeper in ("Sam will review it") does not.
+const firstSentence = (brief = '') => brief.trim().split(/\n|(?<=[.?!])\s/, 1)[0]
 
 // The keyword type of your latest prompt. A module variable: a reload starts it over.
 let lastType: TaskType | undefined
@@ -103,7 +93,6 @@ export const register: Register = (on, options) => {
       void logFire($, fires, 'fill.other-plugin', 'skip')
       return next(e)
     }
-    // Never override a model the call already set.
     if (e.model !== undefined && e.model !== '') {
       void logFire($, fires, 'fill.model-set', 'pass')
       return next(e)
@@ -120,16 +109,14 @@ export const register: Register = (on, options) => {
       void logFire($, fires, 'fill.replaced-built-in', 'pass')
       return next(e)
     }
-    // A default subagent model you set yourself wins.
     const envModel = await $.env.get('CLAUDE_CODE_SUBAGENT_MODEL').catch(() => undefined)
     if (typeof envModel === 'string' && envModel !== '') {
       void logFire($, fires, 'fill.env-model', 'pass')
       return next(e)
     }
-    // Keywords first: a keyword type skips the judge, so the launch waits for no model call. The
-    // subagent's own task comes before your latest prompt: a "what's open" prompt must not send a
-    // research brief to the lookup model.
-    let type = classify(e.description) ?? classify(e.prompt?.slice(0, JUDGE_MAX_CHARS)) ?? lastType
+    // Keywords first, so the launch waits for no model call; the subagent's own task before your
+    // latest prompt, so a "what's open" prompt does not send a research task to the lookup model.
+    let type = classify(e.description) ?? classify(firstSentence(e.prompt)) ?? lastType
     if (type !== undefined) {
       void logFire($, fires, 'judge.keywords', 'skip')
     } else {

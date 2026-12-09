@@ -13,7 +13,7 @@
    MODEL-ROUTE: this reads as review work: think at high effort. General-purpose and claude subagents you launch without a model get one picked for their task.
    ```
 
-2. **On each routed launch**, the keywords type the subagent's own task: its description, then the opening of its brief. Only when neither has a keyword does your latest prompt's type apply. A keyword type never waits for a model.
+2. **On each routed launch**, the keywords type the subagent's own task: its description, then the first sentence of its brief. Only when neither has a keyword does your latest prompt's type apply. A keyword type never waits for a model.
 3. **If no keyword rule matches**, the judge (Sonnet, or the model you pick) reads the description and up to 4,000 characters of the brief, and answers with one type name. If it names no type, fails or passes 1.5 seconds, the launch is left as it is.
 
 The judge never runs on your prompts. It asks at low effort for one word; with the fire log on, a launch it held past the limit is logged as `judge.timeout`. The task text is escaped before it is sent and the judge is told it is data, so the worst a crafted brief can do is pick the wrong type.
