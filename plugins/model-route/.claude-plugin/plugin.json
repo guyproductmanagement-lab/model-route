@@ -8,144 +8,90 @@
   "homepage": "https://github.com/guyproductmanagement-lab/model-route",
   "repository": "https://github.com/guyproductmanagement-lab/model-route",
   "license": "MIT",
-  "keywords": [
-    "product-management",
-    "subagents",
-    "model",
-    "routing",
-    "mod"
-  ],
+  "keywords": ["product-management", "subagents", "model", "routing", "mod"],
   "userConfig": {
     "lookup_model": {
       "type": "string",
       "title": "Lookup model",
-      "description": "Model for subagents that find a file, doc, link or status. inherit leaves the launch as it is.",
+      "description": "Model for lookup subagents: find a file, doc or status. inherit leaves the launch as it is.",
       "required": false,
       "default": "haiku",
-      "options": [
-        "haiku",
-        "sonnet",
-        "opus",
-        "fable",
-        "inherit"
-      ]
+      "options": ["haiku", "sonnet", "opus", "fable", "inherit"]
     },
     "recap_model": {
       "type": "string",
       "title": "Recap model",
-      "description": "Model for subagents that sum up a meeting, transcript, thread or week. inherit leaves the launch as it is.",
+      "description": "Model for recap subagents: sum up a meeting or thread. inherit leaves the launch as it is.",
       "required": false,
       "default": "sonnet",
-      "options": [
-        "haiku",
-        "sonnet",
-        "opus",
-        "fable",
-        "inherit"
-      ]
+      "options": ["haiku", "sonnet", "opus", "fable", "inherit"]
     },
     "draft_model": {
       "type": "string",
       "title": "Draft model",
-      "description": "Model for subagents that write a post, message, email, update or release note. inherit leaves the launch as it is.",
+      "description": "Model for draft subagents: write a post, message or email. inherit leaves the launch as it is.",
       "required": false,
       "default": "sonnet",
-      "options": [
-        "haiku",
-        "sonnet",
-        "opus",
-        "fable",
-        "inherit"
-      ]
+      "options": ["haiku", "sonnet", "opus", "fable", "inherit"]
     },
     "research_model": {
       "type": "string",
       "title": "Research model",
-      "description": "Model for subagents that gather facts on competitors, market, customer calls, data or code. inherit leaves the launch as it is.",
+      "description": "Model for research subagents: gather facts across sources. inherit leaves the launch as it is.",
       "required": false,
       "default": "sonnet",
-      "options": [
-        "haiku",
-        "sonnet",
-        "opus",
-        "fable",
-        "inherit"
-      ]
+      "options": ["haiku", "sonnet", "opus", "fable", "inherit"]
     },
     "review_model": {
       "type": "string",
       "title": "Review model",
-      "description": "Model for subagents that stress-test a PRD, spec, deck or changelog, check quotes or facts. inherit leaves the launch as it is.",
+      "description": "Model for review subagents: stress-test written work. inherit leaves the launch as it is.",
       "required": false,
       "default": "opus",
-      "options": [
-        "haiku",
-        "sonnet",
-        "opus",
-        "fable",
-        "inherit"
-      ]
+      "options": ["haiku", "sonnet", "opus", "fable", "inherit"]
     },
     "decision_model": {
       "type": "string",
       "title": "Decision model",
-      "description": "Model for subagents that shape a call: strategy, priorities, roadmap, A or B, trade-offs. inherit leaves the launch as it is.",
+      "description": "Model for decision subagents: shape a call or trade-off. inherit leaves the launch as it is.",
       "required": false,
       "default": "opus",
-      "options": [
-        "haiku",
-        "sonnet",
-        "opus",
-        "fable",
-        "inherit"
-      ]
+      "options": ["haiku", "sonnet", "opus", "fable", "inherit"]
     },
     "build_model": {
       "type": "string",
       "title": "Build model",
-      "description": "Model for subagents that build: prototypes, code, fixes, scripts. inherit leaves the launch as it is.",
+      "description": "Model for build subagents: prototypes, code, fixes. inherit leaves the launch as it is.",
       "required": false,
       "default": "inherit",
-      "options": [
-        "haiku",
-        "sonnet",
-        "opus",
-        "fable",
-        "inherit"
-      ]
+      "options": ["haiku", "sonnet", "opus", "fable", "inherit"]
     },
     "judge": {
       "type": "string",
       "title": "Judge",
-      "description": "Which model reads a subagent's task to name its type when no keyword rule matches: sonnet, haiku, opus, session (the model the launching agent is on), or off (keywords only). One short call, up to 1.5 s, only on a routed launch no keyword typed; past that the launch is left as it is.",
+      "description": "Model that names the type when no keyword matches, up to 1.5 s: session is the launching agent's model, off is keywords only.",
       "required": false,
       "default": "sonnet",
-      "options": [
-        "session",
-        "haiku",
-        "sonnet",
-        "opus",
-        "off"
-      ]
+      "options": ["session", "haiku", "sonnet", "opus", "off"]
     },
     "route_agents": {
       "type": "string",
       "title": "Agents to route",
-      "description": "Comma-separated agent types the mod picks a model for: types with no model of their own. Every other agent, built-in, yours or a plugin's, keeps its own model, and so does your own agent named general-purpose or claude.",
+      "description": "Comma-separated agent types the mod picks a model for. Every other agent keeps its own model.",
       "required": false,
       "default": "general-purpose, claude"
     },
     "context_line": {
       "type": "boolean",
       "title": "Effort line",
-      "description": "Add one MODEL-ROUTE line to each prompt with a task type, naming the effort for that kind of work.",
+      "description": "Add one MODEL-ROUTE line naming the effort for the prompt's task type.",
       "required": false,
       "default": true
     },
     "fire_log": {
       "type": "boolean",
       "title": "Fire log",
-      "description": "Append one line per hook run to ~/.claude/mod-fires/<YYYY-MM>.jsonl: time, mod, check, result. No text from your prompts or tasks.",
+      "description": "Append one line per hook run to ~/.claude/mod-fires/<YYYY-MM>.jsonl: time, check, result, never your text.",
       "required": false,
       "default": false
     }

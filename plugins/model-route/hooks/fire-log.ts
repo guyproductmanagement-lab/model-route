@@ -1,13 +1,8 @@
 import type { EngineInterface as Engine } from 'claude-code'
 
-// model-route's lines in the fire log: one per hook run, the check and its result, never
-// prompt, model or agent text.
-
-export const MOD = 'model-route'
+const MOD = 'model-route'
 
 export type FireResult = 'pass' | 'fix' | 'skip' | 'off' | 'error'
-
-export type FireRow = { ts: string; mod: string; check: string; result: FireResult }
 
 // The fire log: one JSON line per hook run in ~/.claude/mod-fires/<YYYY-MM>.jsonl, with
 // exactly ts, mod, check and result. Home is HOME, then USERPROFILE. No prompt, command or file
@@ -17,12 +12,14 @@ export type FireRow = { ts: string; mod: string; check: string; result: FireResu
 // the write (another session or mod appended) is read again, up to FIRE_TRIES times, so that
 // line is kept.
 // A file over FIRE_MAX_BYTES, or one that cannot be read, is left as it is. A failed write is
-// dropped: queueFire never throws and no hook waits for it.
+// dropped: logFire never throws and no hook waits for it.
 
 const FIRE_MAX_BYTES = 3_500_000
 const FIRE_TRIES = 3
 
-/** The fire_log userConfig value: off unless set to true (or true, 1, yes or on as text). */
+/** The fire_log userConfig value: off unless set to true (or true, 1, yes or on as text).
+ *  Off by default, unlike the fire-log contract other mods share (on by default): v0.1.0 shipped
+ *  it off, and turning it on stays the user's call. */
 export const fireLogOn = (options: Record<string, unknown> | undefined): boolean => {
   const v = options?.fire_log
   if (v === true) return true
@@ -31,15 +28,7 @@ export const fireLogOn = (options: Record<string, unknown> | undefined): boolean
 }
 
 /** UTC ISO to the second: 2026-11-29T10:12:03Z. */
-export const fireTs = (ms: number): string => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z')
-
-/** One fire log line, newline included. `ms` is UTC milliseconds. */
-export const fireLine = (ms: number, mod: string, check: string, result: string): string =>
-  `${JSON.stringify({ ts: fireTs(ms), mod, check, result })}\n`
-
-/** The month file under `home`, as `<home>/.claude/mod-fires/<YYYY-MM>.jsonl`, slashes forward. */
-export const fireFile = (home: string, ms: number): string =>
-  `${home.replace(/\\/g, '/').replace(/\/+$/, '')}/.claude/mod-fires/${fireTs(ms).slice(0, 7)}.jsonl`
+const fireTs = (ms: number): string => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z')
 
 /** HOME, then USERPROFILE; undefined when neither is set. */
 async function fireHome($: Engine): Promise<string | undefined> {
@@ -59,13 +48,15 @@ async function fireSize($: Engine, path: string): Promise<number | undefined> {
   }
 }
 
-/** Adds one line to the month's file, reading it again when it changed under the write. */
-export async function appendFire($: Engine, mod: string, check: string, result: string): Promise<void> {
+/** Adds one line to `<home>/.claude/mod-fires/<YYYY-MM>.jsonl`, reading the file again when it
+ *  changed under the write. */
+async function appendFire($: Engine, check: string, result: FireResult): Promise<void> {
   const home = await fireHome($)
   if (home === undefined) return
   const ms = await $.clock.now()
-  const path = fireFile(home, ms)
-  const line = fireLine(ms, mod, check, result)
+  const ts = fireTs(ms)
+  const path = `${home.replace(/\\/g, '/').replace(/\/+$/, '')}/.claude/mod-fires/${ts.slice(0, 7)}.jsonl`
+  const line = `${JSON.stringify({ ts, mod: MOD, check, result })}\n`
   for (let tries = 0; tries < FIRE_TRIES; tries++) {
     const before = await fireSize($, path)
     if (before === undefined || before > FIRE_MAX_BYTES) return
@@ -80,32 +71,10 @@ export async function appendFire($: Engine, mod: string, check: string, result: 
 
 let fireQueue: Promise<void> = Promise.resolve()
 
-/** Queues one line and returns at once; `result` may be worked out in the queue, off the hook's
- *  path. The promise it returns settles when the line is written or dropped, and never rejects. */
-export function queueFire(
-  $: Engine,
-  mod: string,
-  check: string,
-  result: string | (() => Promise<string>),
-): Promise<void> {
-  fireQueue = fireQueue
-    .then(async () => appendFire($, mod, check, typeof result === 'function' ? await result() : result))
-    .catch(() => undefined)
-  return fireQueue
-}
-
-/** UTC ISO to the second: 2026-11-29T10:12:03Z. */
-export const isoSeconds = fireTs
-
-export const fireRow = (ms: number, check: string, result: FireResult): FireRow => ({
-  ts: isoSeconds(ms),
-  mod: MOD,
-  check,
-  result,
-})
-
-/** Queues one line; the hooks do not await it. */
+/** Queues one line and returns at once; the hooks do not await it. The promise settles when the
+ *  line is written or dropped, and never rejects. */
 export function logFire($: Engine, on: boolean, check: string, result: FireResult): Promise<void> {
   if (!on) return Promise.resolve()
-  return queueFire($, MOD, check, result)
+  fireQueue = fireQueue.then(() => appendFire($, check, result)).catch(() => undefined)
+  return fireQueue
 }

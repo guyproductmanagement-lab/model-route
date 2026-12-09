@@ -153,7 +153,7 @@ test('a judge that hangs past 1.5 s leaves the launch as is', { options: { fire_
   expect(w.models).toEqual([undefined])
   expect(r.model).toBe('claude-opus-5-5')
   await w.home.clock.advance(5000)
-  await w.home.settle()
+  await w.home.clock.settle()
   expect(w.models).toEqual([undefined])
   expect(w.home.rows().map(row => `${row.check}:${row.result}`)).toEqual(['judge.timeout:error', 'fill.no-type:skip'])
   expect(w.toasts).toEqual([])
@@ -207,8 +207,9 @@ test('only general-purpose and claude are routed by default: every other agent k
     await spawn($, t)
   }
   await spawn($, 'general-purpose')
-  expect(w.models).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined, 'haiku'])
-  expect(w.judged.length).toBe(1)
+  await spawn($, 'claude')
+  expect(w.models).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined, 'haiku', 'haiku'])
+  expect(w.judged.length).toBe(2)
 })
 
 test('route_agents adds your own agents with no model of their own', { options: { route_agents: 'general-purpose, writer' } }, async ($, on) => {
@@ -219,11 +220,21 @@ test('route_agents adds your own agents with no model of their own', { options: 
   expect(w.models).toEqual(['sonnet', undefined])
 })
 
-test('claude, the other built-in with no model, is routed too', async ($, on) => {
+test('the effort line names the agent types in route_agents', { options: { route_agents: 'writer' } }, async ($, on) => {
+  world(on)
+  const r = await $.classic.UserPromptSubmit({ prompt: 'stress test the PRD' })
+  expect(r.additionalContext?.[1]).toBe(
+    'MODEL-ROUTE: this reads as review work: think at high effort. Writer subagents you launch without a model get one picked for their task.',
+  )
+})
+
+test("the subagent's own task beats the type of your latest prompt", { options: { judge: 'off' } }, async ($, on) => {
   const w = world(on)
-  w.judge.reply = 'draft'
-  await spawn($, 'claude')
-  expect(w.models).toEqual(['sonnet'])
+  await $.classic.UserPromptSubmit({ prompt: "what's open" })
+  await spawn($, 'general-purpose', { description: 'research competitor pricing' })
+  await spawn($, 'general-purpose', { description: 'a task', prompt: 'Review the SSO PRD for gaps.' })
+  await spawn($, 'general-purpose')
+  expect(w.models).toEqual(['sonnet', 'opus', 'haiku'])
 })
 
 test('your own agent named general-purpose keeps its model', async ($, on) => {
@@ -274,7 +285,7 @@ test('fire log is off by default', async ($, on) => {
   const w = world(on)
   await $.classic.UserPromptSubmit({ prompt: 'review the deck' })
   await spawn($, 'general-purpose')
-  await w.home.settle()
+  await w.home.clock.settle()
   expect(w.home.rows()).toEqual([])
 })
 
@@ -284,12 +295,12 @@ test('fire log on: checks and results only, never text', { options: { fire_log: 
   w.judge.reply = 'draft'
   await spawn($, 'general-purpose', { prompt: 'Write the Acme post' })
   await spawn($, 'general-purpose', { model: 'opus' })
-  await w.home.settle()
+  await w.home.clock.settle()
   const rows = w.home.rows()
   expect(rows.map(r => `${r.check}:${r.result}`)).toEqual([
     'route.review:pass',
     'judge.keywords:skip',
-    'fill.review.opus:fix',
+    'fill.draft.sonnet:fix',
     'fill.model-set:pass',
   ])
   for (const r of rows) expect(Object.keys(r).sort()).toEqual(['check', 'mod', 'result', 'ts'])
@@ -329,7 +340,7 @@ test('a launch another plugin raises is left to it', {
   const w = world(on)
   on('classic.SessionStart', () => ({}) as any)
   await $.classic.SessionStart({ source: 'startup' } as any)
-  await w.home.settle()
+  await w.home.clock.settle()
   expect(w.models).toEqual([undefined])
   expect(w.home.rows().map(r => r.check)).toContain('fill.other-plugin')
 })

@@ -40,7 +40,6 @@ export const ROUTES: Record<TaskType, Route> = {
     effort: 'medium',
     means: 'sum up what was said or done: a meeting, a call transcript, a thread, notes, a week',
     keywords: [
-      /\bmeeting recap\b/,
       /\brecap\b/,
       /\bsummary\b/,
       /\bsummari[sz]e\b/,
@@ -111,7 +110,7 @@ export const ROUTES: Record<TaskType, Route> = {
       /\bstrategy\b/,
       /\bdecide\b/,
       /\bprioriti[sz]e\b/,
-      /\b(?:prioriti[sz]e|plan|set|cut|reorder|rethink) (?:the |our )?roadmap\b/,
+      /\b(?:plan|set|cut|reorder|rethink) (?:the |our )?roadmap\b/,
       /\broadmap (?:call|decision|priorities|trade-?offs?)\b/,
       /\ba or b\b/,
       /\btrade-?offs?\b/,
@@ -128,8 +127,6 @@ export const ROUTES: Record<TaskType, Route> = {
 
 /** The order the judge lists the types in, and the order rules are tried after the first steps. */
 export const ROUTE_ORDER: TaskType[] = ['lookup', 'review', 'decision', 'research', 'recap', 'draft', 'build']
-
-export const TASK_TYPES: readonly TaskType[] = ROUTE_ORDER
 
 export const MODEL_CHOICES: readonly ModelChoice[] = ['haiku', 'sonnet', 'opus', 'fable', 'inherit']
 
@@ -190,12 +187,16 @@ export function classify(text: string | undefined): TaskType | undefined {
   return ROUTE_ORDER.find(t => t !== 'lookup' && t !== 'review' && hits(t, w))
 }
 
-/** The context line for a prompt's type, or undefined when there is no effort to name. */
-export function routeLine(type: TaskType | undefined): string | undefined {
-  if (type === undefined) return undefined
-  const effort = ROUTES[type].effort
+/** The context line for a prompt's type, or undefined when there is no effort to name. It names
+ *  the agent types in route_agents, the ones that get a model picked. */
+export function routeLine(type: TaskType | undefined, agents: ReadonlySet<string> = BUILT_IN_NAMES): string | undefined {
+  const effort = type === undefined ? undefined : ROUTES[type].effort
   if (effort === undefined) return undefined
-  return `MODEL-ROUTE: this reads as ${type} work: think at ${effort} effort. General-purpose and claude subagents you launch without a model get one picked for their task.`
+  const names = [...agents]
+  const line = `MODEL-ROUTE: this reads as ${type} work: think at ${effort} effort.`
+  if (names.length === 0) return line
+  const who = names.length === 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+  return `${line} ${who.charAt(0).toUpperCase()}${who.slice(1)} subagents you launch without a model get one picked for their task.`
 }
 
 /** The model for a type: the option when it is one of the choices, else the table's default.
@@ -206,17 +207,15 @@ export function modelFor(type: TaskType, options: Record<string, unknown> | unde
   return pick === 'inherit' ? undefined : pick
 }
 
-/** The default route_agents: the built-in agents with no model of their own. */
-export const DEFAULT_ROUTE_AGENTS = 'general-purpose, claude'
-
-/** Built-in agent types a user, project or managed agent of the same name can replace. The mod
- *  routes these only while the built-in is the one Claude Code offers (agent.offer's source). */
+/** The built-in agents with no model of their own: the default route_agents. A user, project or
+ *  managed agent of the same name replaces one, so the mod routes these only while the built-in
+ *  is the one Claude Code offers (agent.offer's source). */
 export const BUILT_IN_NAMES: ReadonlySet<string> = new Set(['general-purpose', 'claude'])
 
 /** The route_agents option as a set: the only agent types the mod picks a model for. Every
  *  other agent (built-ins with their own model, your agents, plugin agents) is left as it is. */
 export function routeAgents(options: Record<string, unknown> | undefined): ReadonlySet<string> {
   const raw = options?.route_agents
-  const text = typeof raw === 'string' ? raw : DEFAULT_ROUTE_AGENTS
-  return new Set(text.split(',').map(s => s.trim()).filter(s => s !== ''))
+  if (typeof raw !== 'string') return BUILT_IN_NAMES
+  return new Set(raw.split(',').map(s => s.trim()).filter(s => s !== ''))
 }

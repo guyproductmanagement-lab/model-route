@@ -73,6 +73,8 @@ test('the line names the type and its effort; build and no type get none', async
     'MODEL-ROUTE: this reads as review work: think at high effort. General-purpose and claude subagents you launch without a model get one picked for their task.',
   )
   expect(routeLine('lookup')?.includes('low effort')).toBe(true)
+  expect(routeLine('review', new Set(['general-purpose', 'writer', 'claude']))?.endsWith(' General-purpose, writer and claude subagents you launch without a model get one picked for their task.')).toBe(true)
+  expect(routeLine('review', new Set())).toBe('MODEL-ROUTE: this reads as review work: think at high effort.')
   expect(routeLine('build')).toBe(undefined)
   expect(routeLine(undefined)).toBe(undefined)
 })

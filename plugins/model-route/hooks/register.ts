@@ -1,6 +1,6 @@
 import type { Register } from 'claude-code'
 import { BUILT_IN_NAMES, classify, modelFor, routeAgents, routeLine, type TaskType } from './route'
-import { judge, judgeChoice } from './judge'
+import { judge, judgeChoice, JUDGE_MAX_CHARS } from './judge'
 import { fireLogOn, logFire } from './fire-log'
 
 // Picks the model for subagents by the kind of PM work they do.
@@ -11,10 +11,10 @@ import { fireLogOn, logFire } from './fire-log'
 //    Every other agent keeps its own model, and so does your own agent that takes a built-in's
 //    name (agent.offer says where each type comes from). CLAUDE_CODE_SUBAGENT_MODEL, when set,
 //    wins.
-//    Keywords decide first, from your latest prompt and then the task's description, and cost
-//    under 2 ms. Only when neither has a type does the judge (judge.ts) read the subagent's own
-//    task and name one, holding the launch up to 1.5 s; on a timeout or failure the launch is
-//    left as it is.
+//    Keywords decide first, from the task's description, then its brief, then your latest
+//    prompt, and cost under 2 ms. Only when none has a type does the judge (judge.ts) read the
+//    subagent's own task and name one, holding the launch up to 1.5 s; on a timeout or failure
+//    the launch is left as it is.
 // 3. With the fire_log option on, each hook run adds one line to ~/.claude/mod-fires: the check
 //    and its result, never any text.
 
@@ -56,9 +56,6 @@ let lastType: TaskType | undefined
 // as agent.offer reports it at listing and at dispatch.
 const sources = new Map<string, string>()
 
-/** For tests: the type the launch hook falls back to. */
-export const currentType = () => lastType
-
 export const register: Register = (on, options) => {
   lastType = undefined
   sources.clear()
@@ -76,7 +73,7 @@ export const register: Register = (on, options) => {
       return r
     }
     lastType = classify(e.prompt)
-    const line = lineOn ? routeLine(lastType) : undefined
+    const line = lineOn ? routeLine(lastType, routed) : undefined
     void logFire($, fires, `route.${lastType ?? 'none'}`, line === undefined ? 'skip' : 'pass')
     return line === undefined ? r : { ...r, additionalContext: [...(r.additionalContext ?? []), line] }
   }).catch(($, e, next) => {
@@ -129,8 +126,10 @@ export const register: Register = (on, options) => {
       void logFire($, fires, 'fill.env-model', 'pass')
       return next(e)
     }
-    // Keywords first: a keyword type skips the judge, so the launch waits for no model call.
-    let type = lastType ?? classify(e.description)
+    // Keywords first: a keyword type skips the judge, so the launch waits for no model call. The
+    // subagent's own task comes before your latest prompt: a "what's open" prompt must not send a
+    // research brief to the lookup model.
+    let type = classify(e.description) ?? classify(e.prompt?.slice(0, JUDGE_MAX_CHARS)) ?? lastType
     if (type !== undefined) {
       void logFire($, fires, 'judge.keywords', 'skip')
     } else {
