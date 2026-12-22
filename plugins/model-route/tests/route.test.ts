@@ -166,3 +166,41 @@ test('lookup questions win at the start of a prompt; common PM words do not misf
   ]
   for (const [prompt, type] of cases) expect([prompt, classify(prompt)]).toEqual([prompt, type])
 })
+
+test('a flaw hunt that lists or logs what it finds is a review, a file named for a flaw a lookup', async () => {
+  const cases: [string, string][] = [
+    ['find the gaps and list them', 'review'],
+    ['find the risks and list them by severity', 'review'],
+    ['find gaps and log them in Jira', 'review'],
+    ['find the gaps then list them', 'review'],
+    ['find the gaps our docs have', 'review'],
+    ['find the gaps this doc has', 'review'],
+    ['find the gaps within docs', 'review'],
+    ['find the flaws page by page', 'review'],
+    ['find the gaps and rank them', 'review'],
+    ['find the risk list', 'lookup'],
+    ['find the risk list by Dana', 'lookup'],
+    ['find the gaps log', 'lookup'],
+    ['find the risk assessment page', 'lookup'],
+    ['where is the known issues page', 'lookup'],
+    ['find the risks tracker sheet', 'lookup'],
+    ['where is the risks and issues list', 'lookup'],
+  ]
+  for (const [prompt, type] of cases) expect([prompt, classify(prompt)]).toEqual([prompt, type])
+})
+
+test('a find across documents is not a lookup; one document by name still is', async () => {
+  const cases: [string, string | undefined][] = [
+    ['find themes across notes', undefined],
+    ['find patterns across tickets', undefined],
+    ['find mistakes between specs', undefined],
+    ['find patterns within tickets', undefined],
+    ['find errors inside files', undefined],
+    ['find themes in notes', undefined],
+    ['find the pricing doc', 'lookup'],
+    ['find the Q3 strategy deck', 'lookup'],
+    ['find the cross-team notes', 'lookup'],
+    ['find the notes across teams', 'lookup'],
+  ]
+  for (const [prompt, type] of cases) expect([prompt, classify(prompt)]).toEqual([prompt, type])
+})

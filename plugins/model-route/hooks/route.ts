@@ -30,8 +30,9 @@ export const ROUTES: Record<TaskType, Route> = {
     keywords: [
       /^\s*(?:what'?s|what is) open\b/,
       // The kept thing must be what is asked for, at most two words in ("find the pricing doc"),
-      // never after "in" or "of" ("find the gaps in this spec" is a review, not a lookup).
-      /^\s*(?:where'?s|where (?:is|are|do i find)|find)(?: me)?(?: the| a| an| my| our)?(?: (?!in\b|of\b|on\b|for\b|with\b|from\b)[\w-]+){0,2} (?:docs?|decks?|specs?|links?|files?|tickets?|prds?|notes|page|dashboard|recording|sheet|folder|recaps?|emails?|threads?)\b/,
+      // never after "in", "of" or "across" ("find the gaps in this spec" is a review, and "find
+      // themes across notes" is reading in depth, not a lookup).
+      /^\s*(?:where'?s|where (?:is|are|do i find)|find)(?: me)?(?: the| a| an| my| our)?(?: (?!(?:in|of|on|for|with|from|across|between|within|inside|among|through|throughout)\b)[\w-]+){0,2} (?:docs?|decks?|specs?|links?|files?|tickets?|prds?|notes|page|dashboard|recording|sheet|folder|recaps?|emails?|threads?)\b/,
       /^\s*what(?:'?s| is) the status of\b/,
     ],
   },
@@ -168,8 +169,9 @@ const words = (text: string) =>
     .toLowerCase()
 
 /** A file named for a flaw is a kept thing: "the risk register", "the gap analysis", "the
- *  launch risks doc". Read as "doc" so it counts as a lookup, not a judgment. */
-const FLAW_NAMED_FILE = /\b(?:risks? and issues|(?:known )?(?:risks?|gaps?|issues?|problems?|flaws?))(?: (?!in\b|on\b|of\b|for\b|between\b|across\b|with\b|from\b)[\w-]+)? (?:register|analysis|assessment|log|matrix|tracker|list|docs?|sheet|page|board|notes)\b/g
+ *  launch risks doc". Read as "doc" so it counts as a lookup, not a judgment. Not a file name:
+ *  "the gaps and list them", "the gaps our docs have", "the flaws page by page". */
+const FLAW_NAMED_FILE = /\b(?:risks? and issues|(?:known )?(?:risks?|gaps?|issues?|problems?|flaws?))(?: (?!(?:in|on|of|for|between|across|with|from|within|inside|among|through|throughout|by|using|and|or|then|the|a|an|this|that|these|those|my|our|your|their|its|each|every|all|any)\b)[\w-]+)? (register|analysis|assessment|log|matrix|tracker|list|docs?|sheet|page|board|notes)\b(?! them\b| by \1\b)/g
 
 const hits = (t: TaskType, w: string) => ROUTES[t].keywords.some(k => k.test(w))
 
