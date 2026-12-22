@@ -12,6 +12,8 @@
 
 `inherit` leaves the launch as it is, so the subagent runs on its agent's own model or yours.
 
+Research stays on Sonnet, which fits one scoped question. For a study across many sources, set `research_model` to `opus` ([options](options.md)).
+
 Review and decision named high effort until 0.1.2. Two small tests on Opus 5.6 found no loss at medium, in less time. On one-page documents (three reviews with planted defects and two decisions, two runs each), both levels found everything. On a long PRD and sets of 6 to 7 files (three reviews and two decisions, four runs each), medium found 174 of 180 planted defects and high found 167. Both found every decision fact and made the right call every time.
 
 When a prompt has words from more than one type, these win in turn:
