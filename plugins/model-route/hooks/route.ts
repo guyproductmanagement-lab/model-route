@@ -87,7 +87,7 @@ export const ROUTES: Record<TaskType, Route> = {
   },
   review: {
     model: 'opus',
-    effort: 'high',
+    effort: 'medium',
     means: 'judge work already written: stress-test a PRD, spec, deck or changelog, check quotes or facts',
     keywords: [
       /\bstress[- ]?test/,
@@ -105,7 +105,7 @@ export const ROUTES: Record<TaskType, Route> = {
   },
   decision: {
     model: 'opus',
-    effort: 'high',
+    effort: 'medium',
     means: 'make or shape a call: strategy, priorities, roadmap, A or B, trade-offs, go or no-go',
     keywords: [
       /\bstrategy\b/,

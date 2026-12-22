@@ -210,7 +210,7 @@ test('the effort line names the agent types in route_agents', { options: { route
   world(on)
   const r = await $.classic.UserPromptSubmit({ prompt: 'stress test the PRD' })
   expect(r.additionalContext?.[1]).toBe(
-    'MODEL-ROUTE: this reads as review work: think at high effort. Writer subagents you launch without a model get one picked for their task.',
+    'MODEL-ROUTE: this reads as review work: think at medium effort. Writer subagents you launch without a model get one picked for their task.',
   )
 })
 

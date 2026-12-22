@@ -70,11 +70,12 @@ test('every type has a meaning for the judge, and every effort-less type is buil
 
 test('the line names the type and its effort; build and no type get none', async () => {
   expect(routeLine('review')).toBe(
-    'MODEL-ROUTE: this reads as review work: think at high effort. General-purpose and claude subagents you launch without a model get one picked for their task.',
+    'MODEL-ROUTE: this reads as review work: think at medium effort. General-purpose and claude subagents you launch without a model get one picked for their task.',
   )
+  expect(routeLine('decision')?.includes('medium effort')).toBe(true)
   expect(routeLine('lookup')?.includes('low effort')).toBe(true)
   expect(routeLine('review', new Set(['general-purpose', 'writer', 'claude']))?.endsWith(' General-purpose, writer and claude subagents you launch without a model get one picked for their task.')).toBe(true)
-  expect(routeLine('review', new Set())).toBe('MODEL-ROUTE: this reads as review work: think at high effort.')
+  expect(routeLine('review', new Set())).toBe('MODEL-ROUTE: this reads as review work: think at medium effort.')
   expect(routeLine('build')).toBe(undefined)
   expect(routeLine(undefined)).toBe(undefined)
 })

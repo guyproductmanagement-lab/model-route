@@ -6,11 +6,13 @@
 | recap | sonnet | medium | Sum up a meeting, call transcript, thread or week | recap, summarize, transcript, what did the customer say |
 | draft | sonnet | medium | Write a post, message, email, update, release note or one-pager | draft, slack post, message to, email, release notes, status update |
 | research | sonnet | medium | Gather facts on competitors, the market, customer calls, usage data or the code | research, competitors, market scan, code read, usage data, metrics |
-| review | opus | high | Judge written work: stress-test a PRD, spec, deck or changelog, check quotes or facts | review, stress test, check the PRD, fact-check |
-| decision | opus | high | Make or shape a call: strategy, priorities, roadmap, A or B, trade-offs | strategy, prioritize, prioritize the roadmap, A or B, should we |
+| review | opus | medium | Judge written work: stress-test a PRD, spec, deck or changelog, check quotes or facts | review, stress test, check the PRD, fact-check |
+| decision | opus | medium | Make or shape a call: strategy, priorities, roadmap, A or B, trade-offs | strategy, prioritize, prioritize the roadmap, A or B, should we |
 | build | inherit | none | Make or change something that runs: a prototype, code, a fix, a script | prototype, build, fix, code, script |
 
 `inherit` leaves the launch as it is, so the subagent runs on its agent's own model or yours.
+
+Review and decision named high effort until 0.1.2. In a small test on Opus 5.6 (three reviews with planted defects and two decisions, two runs each), medium found everything high found, in less time.
 
 When a prompt has words from more than one type, these win in turn:
 

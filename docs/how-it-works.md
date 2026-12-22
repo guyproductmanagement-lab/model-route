@@ -10,7 +10,7 @@
 1. **On each prompt you type**, the keywords give it a type. If that type names an effort, Claude gets one line naming it and the agent types in `route_agents`, for example:
 
    ```text
-   MODEL-ROUTE: this reads as review work: think at high effort. General-purpose and claude subagents you launch without a model get one picked for their task.
+   MODEL-ROUTE: this reads as review work: think at medium effort. General-purpose and claude subagents you launch without a model get one picked for their task.
    ```
 
 2. **On each routed launch**, the keywords type the subagent's own task: its description, then the first sentence of its brief. Only when neither has a keyword does your latest prompt's type apply. A keyword type never waits for a model.
