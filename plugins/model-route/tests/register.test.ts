@@ -87,6 +87,17 @@ test('a typed prompt gets one effort line after what settings hooks added', asyn
   expect(w.judged).toEqual([])
 })
 
+test('a typed prompt that opens with reminders is typed by the words after them', { options: { judge: 'off' } }, async ($, on) => {
+  const w = world(on)
+  const reminder = '<system-reminder>The user opened src/build.ts, the strategy file.</system-reminder>\n'
+  for (const lead of ['', reminder, reminder + reminder]) {
+    const r = await $.classic.UserPromptSubmit({ prompt: `${lead}where is the pricing deck` })
+    expect(r.additionalContext).toEqual(['from a settings hook', routeLine('lookup')])
+    await spawn($, 'general-purpose')
+  }
+  expect(w.models).toEqual(['haiku', 'haiku', 'haiku'])
+})
+
 test('context_line off: no line, launches still filled', { options: { context_line: false, judge: 'off' } }, async ($, on) => {
   const w = world(on)
   const r = await $.classic.UserPromptSubmit({ prompt: 'stress test the PRD' })
@@ -270,6 +281,11 @@ test('machine turns keep the last typed prompt\'s type', { options: { judge: 'of
   }
   await spawn($, 'general-purpose')
   expect(w.models).toEqual(['haiku'])
+})
+
+test('the fake home is an absolute path on every system', async (_, on) => {
+  // A drive path is absolute on Windows only: elsewhere the engine puts the plugin folder in front.
+  expect(fakeHome(on).path.startsWith('/')).toBe(true)
 })
 
 test('fire log is off by default', async ($, on) => {

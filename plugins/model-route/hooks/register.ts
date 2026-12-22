@@ -24,9 +24,12 @@ const MACHINE_MARKERS: readonly string[] = [
 ]
 const LEAD_REMINDERS = /^(?:\s*<system-reminder>[\s\S]*?<\/system-reminder>)*\s*/
 
+/** The prompt without the reminder blocks it opens with. */
+const withoutReminders = (prompt: string): string => prompt.replace(LEAD_REMINDERS, '')
+
 /** True when the harness wrote this prompt, not the user. */
 const isMachinePrompt = (prompt: string): boolean => {
-  const body = prompt.replace(LEAD_REMINDERS, '')
+  const body = withoutReminders(prompt)
   return body === '' || MACHINE_MARKERS.some(m => body.startsWith(m))
 }
 
@@ -62,7 +65,7 @@ export const register: Register = (on, options) => {
       void logFire($, fires, 'route.machine', 'skip')
       return r
     }
-    lastType = classify(e.prompt)
+    lastType = classify(withoutReminders(e.prompt ?? ''))
     const line = lineOn ? routeLine(lastType, routed) : undefined
     void logFire($, fires, `route.${lastType ?? 'none'}`, line === undefined ? 'skip' : 'pass')
     return line === undefined ? r : { ...r, additionalContext: [...(r.additionalContext ?? []), line] }
