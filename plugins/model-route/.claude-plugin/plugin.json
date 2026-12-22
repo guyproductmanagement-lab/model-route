@@ -91,7 +91,7 @@
     "fire_log": {
       "type": "boolean",
       "title": "Fire log",
-      "description": "Append one line per hook run to ~/.claude/mod-fires/<YYYY-MM>.jsonl: time, check, result, never your text.",
+      "description": "Append one line per check to ~/.claude/mod-fires/<YYYY-MM>.jsonl (a prompt writes one, a subagent launch one or two): time, check, result, never your text.",
       "required": false,
       "default": false
     }

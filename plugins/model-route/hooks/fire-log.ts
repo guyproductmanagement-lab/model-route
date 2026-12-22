@@ -4,9 +4,9 @@ const MOD = 'model-route'
 
 type FireResult = 'pass' | 'fix' | 'skip' | 'off' | 'error'
 
-// The fire log: one JSON line per hook run in ~/.claude/mod-fires/<YYYY-MM>.jsonl, with
-// exactly ts, mod, check and result. Home is HOME, then USERPROFILE. No prompt, command or file
-// text goes in.
+// The fire log: one JSON line per check in ~/.claude/mod-fires/<YYYY-MM>.jsonl, with
+// exactly ts, mod, check and result. A prompt writes one line, a subagent launch one or two.
+// Home is HOME, then USERPROFILE. No prompt, command or file text goes in.
 // $.fs has no append, so a line is added by reading the month's file and writing it back. Writes
 // from one module run one at a time (fireQueue). A file whose size changed between the read and
 // the write (another session or mod appended) is read again, up to FIRE_TRIES times, so that
