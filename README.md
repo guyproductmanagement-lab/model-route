@@ -1,6 +1,6 @@
 # model-route
 
-[![CI](https://github.com/guyproductmanagement-lab/model-route/actions/workflows/ci.yml/badge.svg)](https://github.com/guyproductmanagement-lab/model-route/actions/workflows/ci.yml)
+[![CI](https://github.com/guy-product/model-route/actions/workflows/ci.yml/badge.svg)](https://github.com/guy-product/model-route/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Picks the right Claude model for each PM task: Haiku for lookups, Sonnet for drafts, Opus for reviews and decisions. It's a Claude Code mod: when Claude hands a job to a subagent, model-route works out what kind of job it is and gives it the model that fits. You choose the model for each kind of job, and a model you already named stays as it is ([details](docs/how-it-works.md#details)).
@@ -26,7 +26,7 @@ A subagent gets the default model for its task type, read from its description a
 
 ## Try it (1 minute)
 
-Follow [docs/install.md](docs/install.md), or open Claude Code and say "install model-route from https://github.com/guyproductmanagement-lab/model-route using its docs/install.md".
+Follow [docs/install.md](docs/install.md), or open Claude Code and say "install model-route from https://github.com/guy-product/model-route using its docs/install.md".
 
 ## More
 
