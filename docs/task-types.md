@@ -18,7 +18,7 @@ Review and decision named high effort until 0.1.2. Two small tests on Opus 5.6 f
 
 When a prompt has words from more than one type, these win in turn:
 
-1. **The opening verb:** "research the roadmap of a competitor" is research, "summarize the customer call" is a recap.
+1. **The opening verb:** "research the roadmap of a competitor" is research, "summarize the customer call" is a recap, "refactor the metrics module" is a build. One exception: "build or buy" is a decision.
 2. **Review words anywhere:** "find the doc and review it for gaps" is a review.
 3. **A lookup question in a short, one-clause prompt** (10 words at most) that names something kept somewhere: "where is the strategy deck" is a lookup, "where is the gap in our strategy" is not. In a "where is" or "find" question, at most two words, with no apostrophe, may stand between "the" (or "a", "my", "our") and the kept thing: "where is the Q3 strategy deck" is a lookup, "where is the Q3 product strategy deck" is not, and goes on to rule 4. A short lookup that also judges is a review: "where is the deck wrong".
 4. **Then this order:** decision, research, recap, draft, build. So "should we cut the beta, given the usage data?" is a decision.

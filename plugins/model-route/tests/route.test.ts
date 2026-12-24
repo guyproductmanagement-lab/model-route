@@ -38,6 +38,22 @@ test('each PM task type is found by its keywords', async () => {
   for (const [prompt, type] of cases) expect([prompt, classify(prompt)]).toEqual([prompt, type])
 })
 
+test('build or buy is a decision; a task that opens with a coding verb is a build', async () => {
+  const cases: [string, string][] = [
+    ['build or buy for billing', 'decision'],
+    ['Build vs. buy: search', 'decision'],
+    ['buy or build the importer', 'decision'],
+    ['implement the review queue page', 'build'],
+    ['refactor the metrics module', 'build'],
+    ['debug the transcript upload', 'build'],
+    ['write a script that pulls metrics', 'build'],
+    ['write a Python script for the usage data', 'build'],
+    ['write a post on the export script', 'draft'],
+    ['build the buy button', 'build'],
+  ]
+  for (const [prompt, type] of cases) expect([prompt, classify(prompt)]).toEqual([prompt, type])
+})
+
 test('no keyword: no type', async () => {
   for (const prompt of [undefined, '', 'hi', 'thanks', 'go', 'ok do it', 'the go-to-market plan', 'the team asked about Tuesday']) {
     expect([prompt, classify(prompt)]).toEqual([prompt, undefined])

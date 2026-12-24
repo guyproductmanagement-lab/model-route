@@ -149,9 +149,18 @@ const LEAD_VERBS: Readonly<Record<string, TaskType>> = {
   prioritize: 'decision',
   prioritise: 'decision',
   build: 'build',
+  implement: 'build',
+  refactor: 'build',
+  debug: 'build',
   fix: 'build',
   prototype: 'build',
 }
+
+/** "Build or buy" is a call to make, though it opens with a build verb. */
+const BUILD_OR_BUY = /\b(?:build (?:or|vs\.?|versus) buy|buy (?:or|vs\.?|versus) build)\b/
+
+/** "Write a script that pulls metrics" is code, not research on metrics. */
+const WRITE_CODE = /^write (?:a |an |the |some )?(?:[\w-]+ )?(?:script|code|function|tests?)\b/
 
 /** A lookup question wins only in a short prompt: "where is the roadmap doc" is a lookup,
  *  "where are we on the pricing decision, and should we raise prices?" is not. */
@@ -175,11 +184,13 @@ const FLAW_NAMED_FILE = /\b(?:risks? and issues|(?:known )?(?:risks?|gaps?|issue
 
 const hits = (t: TaskType, w: string) => ROUTES[t].keywords.some(k => k.test(w))
 
-/** The task type by keyword, or undefined when no rule matches. In order: the opening verb, then
+/** The task type by keyword, or undefined when no rule matches. In order: build or buy, the opening verb, then
  *  review words anywhere, then a lookup question in a short prompt, then the rest of ROUTE_ORDER. */
 export function classify(text: string | undefined): TaskType | undefined {
   if (!text) return undefined
   const w = words(text).trim().replace(FLAW_NAMED_FILE, 'doc')
+  if (BUILD_OR_BUY.test(w)) return 'decision'
+  if (WRITE_CODE.test(w)) return 'build'
   const lead = w.match(/^[a-z][a-z-]*/)?.[0]
   if (lead !== undefined && Object.prototype.hasOwnProperty.call(LEAD_VERBS, lead)) return LEAD_VERBS[lead]
   if (hits('review', w)) return 'review'
